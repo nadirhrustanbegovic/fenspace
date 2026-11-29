@@ -1,0 +1,4 @@
+# Store text files with LF line endings (matches Prettier and the Linux CI runners).
+* text=auto eol=lf
+*.png binary
+*.ico binary
