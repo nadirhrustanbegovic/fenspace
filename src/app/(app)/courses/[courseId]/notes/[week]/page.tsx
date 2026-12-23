@@ -54,12 +54,12 @@ async function WeekSubmissions({
           <div className="flex flex-col gap-1">
             <Link
               href={courseSectionHref(context.course.id, "notes", offeringId)}
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary-strong underline-offset-4 hover:underline"
             >
               <ArrowLeft className="size-4" aria-hidden />
               All weeks
             </Link>
-            <h2 id={headingId} className="text-xl font-semibold text-brand-navy">
+            <h2 id={headingId} className="text-xl font-semibold text-brand-ink">
               Week {weekNumber}
               {result.week.topic ? `: ${result.week.topic}` : ""}
             </h2>
@@ -84,7 +84,7 @@ async function WeekSubmissions({
                         scroll={false}
                         className={cn(
                           "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground",
-                          sort === order && "bg-card text-brand-navy shadow-sm",
+                          sort === order && "bg-card text-brand-ink shadow-sm",
                         )}
                       >
                         {label}

@@ -49,7 +49,7 @@ export default function GuidelinesPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16">
       <Badge variant="outline">Draft · pending team approval</Badge>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-brand-navy">
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-brand-ink">
         Community guidelines
       </h1>
       <p className="mt-3 text-lg text-muted-foreground">
@@ -64,7 +64,7 @@ export default function GuidelinesPage() {
               <h2 id={headingId} className="text-xl font-semibold tracking-tight text-foreground">
                 {section.title}
               </h2>
-              <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-brand-blue">
+              <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-primary-strong">
                 {section.points.map((point) => (
                   <li key={point}>{point}</li>
                 ))}

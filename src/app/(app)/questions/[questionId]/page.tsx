@@ -29,7 +29,7 @@ async function Thread({ params }: { params: Params }) {
       <QuestionHeader question={question} />
 
       <section aria-labelledby={`answers-${question.id}`} className="flex flex-col gap-4">
-        <h2 id={`answers-${question.id}`} className="text-lg font-semibold text-brand-navy">
+        <h2 id={`answers-${question.id}`} className="text-lg font-semibold text-brand-ink">
           {pluralize(question.answerCount, "answer")}
         </h2>
         {answers.length === 0 ? (
@@ -61,7 +61,7 @@ async function Thread({ params }: { params: Params }) {
         >
           <h2
             id={`compose-title-${question.id}`}
-            className="mb-4 text-lg font-semibold text-brand-navy"
+            className="mb-4 text-lg font-semibold text-brand-ink"
           >
             {answers.length === 0 ? "Answer this question" : "Add your answer"}
           </h2>

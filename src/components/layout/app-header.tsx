@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { HeaderSearch } from "@/features/search/header-search";
 import { MainNav } from "./main-nav";
 import { MainNavLinks } from "./main-nav-links";
 import { UserMenuFallback, UserMenuSlot } from "./user-menu-slot";
@@ -20,7 +22,9 @@ export function AppHeader() {
         <Suspense fallback={<MainNavLinks active={null} pathname={null} />}>
           <MainNav />
         </Suspense>
-        <div className="ml-auto flex items-center">
+        <div className="ml-auto flex items-center gap-1">
+          <HeaderSearch />
+          <ThemeToggle />
           <Suspense fallback={<UserMenuFallback />}>
             <UserMenuSlot />
           </Suspense>

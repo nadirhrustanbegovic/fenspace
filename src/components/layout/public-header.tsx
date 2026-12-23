@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getViewer } from "@/server/auth/session";
 
@@ -38,9 +39,12 @@ export function PublicHeader() {
         <Link href="/" aria-label="FENSpace home" className="shrink-0 rounded-md">
           <Logo />
         </Link>
-        <Suspense fallback={<GuestActions />}>
-          <HeaderActions />
-        </Suspense>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
+          <Suspense fallback={<GuestActions />}>
+            <HeaderActions />
+          </Suspense>
+        </div>
       </div>
     </header>
   );

@@ -8,9 +8,11 @@ export const TEST_CONFIG: AppConfig = {
   authProvider: "mock",
   mailer: "mock",
   fileStorage: "mock",
+  fileStorageDir: null,
   allowedEmailDomains: ["student.ius.edu.ba"],
   appUrl: "http://localhost:3000",
   usesMockData: true,
+  usesFictionalData: true,
   secureCookies: false,
 };
 
@@ -19,7 +21,7 @@ export function setupServices(start = "2026-11-29T10:00:00.000Z") {
   let now = new Date(start);
   const clock = () => new Date(now.getTime());
   const store = createMockStore();
-  const services = createServices(TEST_CONFIG, { store, clock });
+  const services = createServices(TEST_CONFIG, { store, clock, leaderboardCacheTtlMs: 0 });
   if (!services.dev) throw new Error("Dev tools should exist in tests");
   const dev = services.dev;
 

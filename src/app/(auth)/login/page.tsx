@@ -54,7 +54,7 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
             New to FENSpace?{" "}
             <Link
               href="/register"
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-primary-strong underline-offset-4 hover:underline"
             >
               Create an account
             </Link>

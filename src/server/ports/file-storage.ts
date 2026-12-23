@@ -8,7 +8,8 @@ export interface StoredObject {
  * Files are never publicly addressable: they are served only through an authorized route.
  */
 export interface FileStorage {
-  readonly kind: "mock";
+  /** "mock" = in memory (development only); "local" = a private folder on disk. */
+  readonly kind: "mock" | "local";
   put(key: string, object: StoredObject): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
   delete(key: string): Promise<void>;

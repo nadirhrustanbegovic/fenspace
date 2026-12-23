@@ -40,7 +40,7 @@ async function MailboxList() {
             aria-labelledby={`${message.id}-subject`}
             className="rounded-xl border bg-card p-5 shadow-sm"
           >
-            <h2 id={`${message.id}-subject`} className="font-semibold text-brand-navy">
+            <h2 id={`${message.id}-subject`} className="font-semibold text-brand-ink">
               {message.subject}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -81,7 +81,7 @@ export default function DevMailboxPage() {
       </header>
       <main id="main-content" className="flex flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-brand-navy">Dev mailbox</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-brand-ink">Dev mailbox</h1>
           <p className="mt-1 text-muted-foreground">
             Emails FENSpace would have sent, newest first. In mock mode nothing leaves this machine.
             This page doesn&apos;t exist outside development.

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { NoteView } from "@/server/services/notes-service";
 import { NoteMeta } from "./note-meta";
 import { NoteOwnerActions } from "./note-owner-actions";
+import { SafetyActions } from "@/features/moderation/safety-actions";
 import { VoteButton } from "@/features/voting/vote-button";
 
 /** One submission in a week's list. */
@@ -56,7 +57,16 @@ export function NoteItem({ note, rank }: { note: NoteView; rank?: number }) {
           </Button>
           {note.isOwn ? (
             <NoteOwnerActions noteId={note.id} title={note.title} description={note.description} />
-          ) : null}
+          ) : (
+            <SafetyActions
+              targetType="note"
+              targetId={note.id}
+              subject={`“${note.title}”`}
+              canReport={note.canReport}
+              viewerReported={note.viewerReported}
+              canModerate={note.canModerate}
+            />
+          )}
         </div>
       </div>
     </article>

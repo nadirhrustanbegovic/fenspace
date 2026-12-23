@@ -53,7 +53,7 @@ export function DifficultyPanel({
         <div className="flex flex-col gap-1">
           <h2
             id={`difficulty-${courseId}`}
-            className="flex items-center gap-2 text-lg font-semibold text-brand-navy"
+            className="flex items-center gap-2 text-lg font-semibold text-brand-ink"
           >
             <Gauge className="size-5" aria-hidden />
             Difficulty
@@ -68,7 +68,7 @@ export function DifficultyPanel({
           </span>
           {overall.status === "available" ? (
             <span>
-              <span className="text-2xl font-semibold text-brand-navy">
+              <span className="text-2xl font-semibold text-brand-ink">
                 {overall.average.toFixed(1)}
               </span>
               <span className="text-muted-foreground">

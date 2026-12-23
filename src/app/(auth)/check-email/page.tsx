@@ -30,7 +30,7 @@ export default function CheckEmailPage() {
         description="If that address can use FENSpace, we've emailed it a link. Open it to continue."
       >
         <div className="flex gap-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-brand-navy">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-brand-ink">
             <Inbox className="size-5" aria-hidden />
           </span>
           <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-muted-foreground">
@@ -40,7 +40,7 @@ export default function CheckEmailPage() {
               Wrong address?{" "}
               <Link
                 href="/login"
-                className="font-medium text-primary underline-offset-4 hover:underline"
+                className="font-medium text-primary-strong underline-offset-4 hover:underline"
               >
                 Try again
               </Link>

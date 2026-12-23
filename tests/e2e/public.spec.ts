@@ -30,7 +30,7 @@ test("the community guidelines are public", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Protect academic integrity" })).toBeVisible();
 });
 
-for (const path of ["/dashboard", "/notes", "/qa", "/courses", "/profile", "/admin"]) {
+for (const path of ["/dashboard", "/courses", "/profile", "/admin"]) {
   test(`visitors are sent from ${path} to the login page`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(`/login?next=${encodeURIComponent(path)}`);

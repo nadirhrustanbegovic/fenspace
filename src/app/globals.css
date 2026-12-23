@@ -2,16 +2,23 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode is not part of the MVP; the variant is kept so shadcn components compile. */
-@custom-variant dark (&:is(.dark *));
+/*
+ * Dark mode follows the data-theme attribute on <html>, which the inline theme script in
+ * the root layout sets before first paint (see src/components/theme).
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-blue: var(--brand-blue);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-green: var(--brand-green);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-strong: var(--primary-strong);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-avatar: var(--avatar);
+  --color-avatar-foreground: var(--avatar-foreground);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -57,54 +64,114 @@
 }
 
 /*
- * FENSpace palette, based on the brief (navy #17365D, blue #3478D4, background #F4F6FA,
- * white cards, text #1E293B). Contrast against white:
- * - primary #2A6BC4: 5.3:1, so white text on buttons and blue links meet WCAG AA.
- *   The brand blue #3478D4 is 4.4:1, so it's used for focus rings, icons and large text only.
- * - muted-foreground #51607A: 6.3:1 (5.9:1 on the page background).
- * - input borders #8492A6: 3.2:1 (non-text contrast for form controls).
+ * FENSpace palette: the brand green #B1D330 with olive-tinted neutrals.
+ * #B1D330 is a light color (1.7:1 on white), so it is only ever used as a fill behind dark
+ * text, or as text and lines on the dark theme. Contrast (WCAG 2.2):
+ * Light theme
+ * - primary #B1D330 with primary-foreground #1A2406: 9.4:1 (7.6:1 on hover #9DBE1F).
+ * - primary-strong #4A6A0B (links, accent text, selected borders): 6.3:1 on white,
+ *   5.7:1 on the accent tint. ring #5C7F12: 4.7:1 on white (non-text needs 3:1).
+ * - muted-foreground #5A6152: 6.4:1 on white, 5.6:1 on muted.
+ * - input borders #868E7D: 3.4:1 (non-text contrast for form controls).
+ * Dark theme
+ * - #B1D330 text and rings: 10.8:1 on the background, 10.1:1 on cards, 8.2:1 on accent.
+ * - foreground #E6E9E1: 15.1:1; muted-foreground #A0A795: 7.0:1 on cards.
+ * - input borders #6B7462: 3.5:1 on cards.
  */
 :root {
-  --brand-navy: #17365d;
-  --brand-blue: #3478d4;
-  --background: #f4f6fa;
-  --foreground: #1e293b;
+  color-scheme: light;
+  --brand-ink: #22301a;
+  --brand-green: #b1d330;
+  --background: #f6f7f3;
+  --foreground: #1c2118;
   --card: #ffffff;
-  --card-foreground: #1e293b;
+  --card-foreground: #1c2118;
   --popover: #ffffff;
-  --popover-foreground: #1e293b;
-  --primary: #2a6bc4;
-  --primary-hover: #235ba8;
-  --primary-foreground: #ffffff;
-  --secondary: #e6edf7;
-  --secondary-foreground: #17365d;
-  --muted: #eef1f6;
-  --muted-foreground: #51607a;
-  --accent: #e8f0fb;
-  --accent-foreground: #17365d;
+  --popover-foreground: #1c2118;
+  --primary: #b1d330;
+  --primary-hover: #9dbe1f;
+  --primary-foreground: #1a2406;
+  --primary-strong: #4a6a0b;
+  /* Animal avatars (D-39): glyph 4.0:1 on its circle (3:1 needed for graphics). */
+  --avatar: #e9f1cc;
+  --avatar-foreground: #5c7f12;
+  --secondary: #e9f1cc;
+  --secondary-foreground: #2b3a0a;
+  --muted: #eef0ea;
+  --muted-foreground: #5a6152;
+  --accent: #f1f6df;
+  --accent-foreground: #2b3a0a;
   --destructive: #b42318;
   --success: #15803d;
+  --success-foreground: #ffffff;
   --success-soft: #dcfce7;
   --warning: #b45309;
   --warning-soft: #fef3c7;
   --warning-foreground: #78350f;
-  --border: #dde3ec;
-  --input: #8492a6;
-  --ring: #3478d4;
-  --chart-1: #17365d;
-  --chart-2: #2a6bc4;
-  --chart-3: #3478d4;
-  --chart-4: #7aa7e3;
-  --chart-5: #c4d7f2;
+  --border: #e0e4d9;
+  --input: #868e7d;
+  --ring: #5c7f12;
+  --chart-1: #22301a;
+  --chart-2: #4a6a0b;
+  --chart-3: #7a9a16;
+  --chart-4: #b1d330;
+  --chart-5: #dcebab;
   --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1e293b;
-  --sidebar-primary: #2a6bc4;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f0fb;
-  --sidebar-accent-foreground: #17365d;
-  --sidebar-border: #dde3ec;
-  --sidebar-ring: #3478d4;
+  --sidebar-foreground: #1c2118;
+  --sidebar-primary: #b1d330;
+  --sidebar-primary-foreground: #1a2406;
+  --sidebar-accent: #f1f6df;
+  --sidebar-accent-foreground: #2b3a0a;
+  --sidebar-border: #e0e4d9;
+  --sidebar-ring: #5c7f12;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-ink: #f0f3ea;
+  --brand-green: #b1d330;
+  --background: #111410;
+  --foreground: #e6e9e1;
+  --card: #181c15;
+  --card-foreground: #e6e9e1;
+  --popover: #1c2119;
+  --popover-foreground: #e6e9e1;
+  --primary: #b1d330;
+  --primary-hover: #c4e254;
+  --primary-foreground: #1a2406;
+  --primary-strong: #b1d330;
+  --avatar: #2a3320;
+  --avatar-foreground: #b1d330;
+  --secondary: #2a3320;
+  --secondary-foreground: #e4f0ba;
+  --muted: #22271e;
+  --muted-foreground: #a0a795;
+  --accent: #262e1b;
+  --accent-foreground: #e4f0ba;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --success-soft: #12301c;
+  --warning: #fbbf24;
+  --warning-soft: #3a2c0a;
+  --warning-foreground: #fde68a;
+  --border: #2d3428;
+  --input: #6b7462;
+  --ring: #b1d330;
+  --chart-1: #f0f3ea;
+  --chart-2: #b1d330;
+  --chart-3: #8fb01e;
+  --chart-4: #5c7f12;
+  --chart-5: #364212;
+  --sidebar: #181c15;
+  --sidebar-foreground: #e6e9e1;
+  --sidebar-primary: #b1d330;
+  --sidebar-primary-foreground: #1a2406;
+  --sidebar-accent: #262e1b;
+  --sidebar-accent-foreground: #e4f0ba;
+  --sidebar-border: #2d3428;
+  --sidebar-ring: #b1d330;
 }
 
 @layer base {

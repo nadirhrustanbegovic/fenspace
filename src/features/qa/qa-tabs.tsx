@@ -30,7 +30,7 @@ export function QaTabs({
               scroll={false}
               className={cn(
                 "inline-flex h-10 items-center border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground",
-                current === tab.id && "border-primary text-brand-navy",
+                current === tab.id && "border-primary-strong text-brand-ink",
               )}
             >
               {tab.label}

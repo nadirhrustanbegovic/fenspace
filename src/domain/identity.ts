@@ -10,6 +10,8 @@ export type AccountStatus = "active" | "suspended";
  */
 export interface Account {
   id: UserId;
+  /** Random ID used in profile URLs, so account numbers are never exposed. */
+  publicId: string;
   /** Normalized (trimmed, lower-case) student email. Private. */
   email: string;
   displayName: string;
@@ -25,6 +27,7 @@ export interface Account {
 /** The signed-in user, as they see themselves. */
 export interface Viewer {
   id: UserId;
+  publicId: string;
   displayName: string;
   /** Only ever shown to the viewer themselves. */
   email: string;
@@ -36,6 +39,7 @@ export interface Viewer {
 export function toViewer(account: Account): Viewer {
   return {
     id: account.id,
+    publicId: account.publicId,
     displayName: account.displayName,
     email: account.email,
     programId: account.programId,

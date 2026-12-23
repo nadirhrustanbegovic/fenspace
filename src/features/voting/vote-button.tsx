@@ -74,7 +74,7 @@ export function VoteButton({
         aria-label={`Upvote ${subject}, ${votesLabel(optimistic.voteCount)}`}
         disabled={pending}
         onClick={toggle}
-        className={cn(optimistic.voted && "border-primary/40 text-primary")}
+        className={cn(optimistic.voted && "border-primary-strong/40 text-primary-strong")}
       >
         <ArrowBigUp className={cn("size-4", optimistic.voted && "fill-current")} aria-hidden />
         {optimistic.voteCount}

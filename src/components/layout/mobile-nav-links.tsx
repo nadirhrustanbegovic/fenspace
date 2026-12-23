@@ -16,17 +16,18 @@ export function MobileNavLinks({
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      {/* Tabs share the width equally, however many there are. */}
+      <ul className="mx-auto flex max-w-md">
         {NAV_ITEMS.map((item) => {
           const current = ariaCurrentFor(item, active, pathname);
           return (
-            <li key={item.id}>
+            <li key={item.id} className="flex-1">
               <Link
                 href={item.href}
                 aria-current={current}
                 className={cn(
                   "flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-                  current && "text-primary",
+                  current && "text-primary-strong",
                 )}
               >
                 <NavIcon id={item.id} className="size-5" />

@@ -65,9 +65,9 @@ function HeroPreview() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-md select-none">
       <div className="absolute -inset-4 -z-10 rounded-3xl bg-linear-to-br from-accent via-background to-secondary" />
-      <div className="rounded-2xl border bg-card p-5 shadow-lg shadow-brand-navy/5">
+      <div className="rounded-2xl border bg-card p-5 shadow-lg shadow-brand-ink/5">
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span className="font-semibold text-brand-navy">CSX 101 · Intro to Programming</span>
+          <span className="font-semibold text-brand-ink">CSX 101 · Intro to Programming</span>
           <span>Fall 2026/27</span>
         </div>
         <div className="mt-4 grid gap-3">
@@ -77,7 +77,7 @@ function HeroPreview() {
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Week {item.week} · {item.topic}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-brand-navy">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-brand-ink">
                   <ArrowBigUp className="size-3.5" />
                   {item.votes}
                 </span>
@@ -107,11 +107,11 @@ function FeatureCard({
 }) {
   return (
     <article className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-brand-navy">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-brand-ink">
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold text-brand-navy">{title}</h3>
+        <h3 className="text-lg font-semibold text-brand-ink">{title}</h3>
         <p className="text-muted-foreground">{description}</p>
       </div>
       <ul className="flex flex-col gap-2 text-sm">
@@ -156,7 +156,7 @@ export default function LandingPage() {
             <Badge variant="secondary" className="h-6 px-2.5">
               Built by students, for IUS students
             </Badge>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance text-brand-navy sm:text-5xl">
+            <h1 className="text-4xl font-semibold tracking-tight text-balance text-brand-ink sm:text-5xl">
               Course notes and answers, organized week by week.
             </h1>
             <p className="max-w-xl text-lg text-pretty text-muted-foreground">
@@ -190,7 +190,7 @@ export default function LandingPage() {
         <div className="max-w-2xl">
           <h2
             id="features-title"
-            className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl"
+            className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
           >
             Two tools for every course
           </h2>
@@ -227,14 +227,14 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2
             id="principles-title"
-            className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl"
+            className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
           >
             Run by the community
           </h2>
           <ul className="mt-10 grid gap-8 md:grid-cols-3">
             {PRINCIPLES.map(({ icon: Icon, title, description }) => (
               <li key={title} className="flex flex-col gap-3">
-                <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-brand-navy">
+                <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-brand-ink">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <h3 className="font-semibold text-foreground">{title}</h3>
@@ -246,17 +246,17 @@ export default function LandingPage() {
       </section>
 
       <section aria-labelledby="join-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="flex flex-col items-start gap-6 rounded-2xl bg-brand-navy p-8 text-white md:flex-row md:items-center md:justify-between md:p-10">
+        <div className="flex flex-col items-start gap-6 rounded-2xl bg-brand-ink p-8 text-white md:flex-row md:items-center md:justify-between md:p-10 dark:border dark:border-primary-strong/30 dark:bg-accent dark:text-foreground">
           <div className="flex max-w-2xl flex-col gap-2">
             <h2 id="join-title" className="text-2xl font-semibold tracking-tight">
               Who can join?
             </h2>
-            <p className="text-white/85">
+            <p className="text-white/85 dark:text-muted-foreground">
               Any IUS student with a <EligibleDomainText /> email address. Content focuses on FENS
               courses, and students from every faculty are welcome.
             </p>
           </div>
-          <Button asChild size="lg" variant="secondary" className="h-11 shrink-0 px-5 text-base">
+          <Button asChild size="lg" className="h-11 shrink-0 px-5 text-base">
             <Link href="/register">Create your account</Link>
           </Button>
         </div>

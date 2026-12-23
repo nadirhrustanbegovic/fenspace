@@ -26,7 +26,9 @@ test("a student registers, confirms their email, stays signed in and logs out", 
 
   // Profile shows the student's own details; the email is marked private.
   await page.goto("/profile");
-  await expect(page.getByText("Computer Engineering")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Profile summary" }).getByText("Computer Engineering"),
+  ).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("Only you can see this.")).toBeVisible();
 

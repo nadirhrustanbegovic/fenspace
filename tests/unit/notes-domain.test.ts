@@ -110,6 +110,7 @@ describe("upload schema", () => {
 describe("semesters", () => {
   const period = (id: string, startsOn: string, endsOn: string): AcademicPeriod => ({
     id,
+    weekCount: 15,
     academicYear: "x",
     term: "fall",
     label: id,

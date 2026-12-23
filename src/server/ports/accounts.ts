@@ -1,4 +1,4 @@
-import type { Account, UserId } from "@/domain/identity";
+import type { Account, AccountStatus, Role, UserId } from "@/domain/identity";
 
 export interface NewAccount {
   email: string;
@@ -24,6 +24,16 @@ export interface AccountRepository {
    * Must enforce email uniqueness and throw {@link DuplicateEmailError} on conflict.
    */
   create(input: NewAccount): Promise<Account>;
+  findByPublicId(publicId: string): Promise<Account | null>;
+  /** Admin search by name or email (case- and accent-insensitive), sorted by name. */
+  search(query: string, limit: number): Promise<Account[]>;
+  updateProfile(
+    id: UserId,
+    profile: { programId: string; yearOfStudy: number | null },
+  ): Promise<Account | null>;
+  setRole(id: UserId, role: Role): Promise<Account | null>;
+  setStatus(id: UserId, status: AccountStatus): Promise<Account | null>;
+  setDisplayName(id: UserId, displayName: string): Promise<Account | null>;
 }
 
 export class DuplicateEmailError extends Error {

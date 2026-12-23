@@ -10,6 +10,7 @@ import type {
   Program,
 } from "@/domain/catalog";
 import type { Account, UserId } from "@/domain/identity";
+import type { AuditEntry, Report } from "@/domain/moderation";
 import type { Note } from "@/domain/notes";
 import type { Answer, Question, Reply } from "@/domain/qa";
 import type { DifficultyRating } from "@/domain/ratings";
@@ -36,6 +37,12 @@ export interface SessionRecord {
   userId: UserId;
   createdAt: Date;
   expiresAt: Date;
+}
+
+export interface FollowRecord {
+  userId: UserId;
+  courseId: string;
+  createdAt: Date;
 }
 
 export interface VoteRecord {
@@ -73,6 +80,17 @@ export interface MockStore {
   replies: Map<string, Reply>;
   /** Keyed by `ratingKey()`: one entry per (rater, offering, instructor). */
   ratings: Map<string, DifficultyRating>;
+  /** Keyed by `followKey()`: one entry per (student, course). */
+  follows: Map<string, FollowRecord>;
+  /** When each student last opened Home. */
+  activitySeen: Map<UserId, Date>;
+  reports: Map<string, Report>;
+  /** Oldest first; never edited. */
+  audit: AuditEntry[];
+}
+
+export function followKey(userId: UserId, courseId: string): string {
+  return `${userId}:${courseId}`;
 }
 
 export function ratingKey(offeringId: string, instructorId: string, raterId: UserId): string {
@@ -117,11 +135,17 @@ export function createMockStore(seed: MockSeed = buildSeed()): MockStore {
         rating,
       ]),
     ),
+    follows: new Map(
+      seed.follows.map((follow) => [followKey(follow.userId, follow.courseId), follow]),
+    ),
+    activitySeen: new Map(),
+    reports: byId(seed.reports),
+    audit: [...seed.audit],
   };
 }
 
 /** Bump when the store shape changes, so a running dev server starts a fresh store. */
-const STORE_VERSION = 3;
+const STORE_VERSION = 4;
 const globalForMock = globalThis as typeof globalThis & {
   __fenspaceMockStore?: { version: number; store: MockStore };
 };

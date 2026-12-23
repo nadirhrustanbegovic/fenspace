@@ -1,31 +1,47 @@
-export type SectionId = "home" | "notes" | "qa" | "courses";
+export type SectionId = "home" | "courses" | "contributors";
 
 export interface NavItem {
   id: SectionId;
   label: string;
+  /** Label in the mobile tab bar. */
   shortLabel: string;
-  href: "/dashboard" | "/notes" | "/qa" | "/courses";
+  href: "/dashboard" | "/courses" | "/contributors";
+  /** Paths that belong to this tab, so it stays highlighted on pages inside it. */
+  pattern: RegExp;
 }
 
-/** Primary navigation, shared by the desktop header and the mobile tab bar. */
+/**
+ * Primary navigation, shared by the desktop header and the mobile tab bar. To add a tab,
+ * add an entry (and its page); the first matching pattern wins.
+ */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { id: "home", label: "Home", shortLabel: "Home", href: "/dashboard" },
-  { id: "notes", label: "Study Notes", shortLabel: "Notes", href: "/notes" },
-  { id: "qa", label: "Course Q&A", shortLabel: "Q&A", href: "/qa" },
-  { id: "courses", label: "My Courses", shortLabel: "Courses", href: "/courses" },
-];
-
-const SECTION_PATTERNS: readonly [SectionId, RegExp][] = [
-  ["home", /^\/dashboard(\/|$)/],
-  // Course pages belong to the feature they show, so the header stays on "Study
-  // Notes" or "Course Q&A" while a student works inside a course.
-  ["notes", /^\/(notes(\/|$)|courses\/[^/]+\/notes(\/|$))/],
-  ["qa", /^\/(qa(\/|$)|questions(\/|$)|courses\/[^/]+\/qa(\/|$))/],
-  ["courses", /^\/courses(\/|$)/],
+  {
+    id: "home",
+    label: "Home",
+    shortLabel: "Home",
+    href: "/dashboard",
+    pattern: /^\/dashboard(\/|$)/,
+  },
+  {
+    id: "courses",
+    label: "Courses",
+    shortLabel: "Courses",
+    href: "/courses",
+    // Everything inside a course (notes, weeks, uploads, Q&A, question threads) is part
+    // of Courses; the course header switches between Study notes and Course Q&A.
+    pattern: /^\/(courses|questions)(\/|$)/,
+  },
+  {
+    id: "contributors",
+    label: "Top Contributors",
+    shortLabel: "Top",
+    href: "/contributors",
+    pattern: /^\/contributors(\/|$)/,
+  },
 ];
 
 export function getActiveSection(pathname: string): SectionId | null {
-  return SECTION_PATTERNS.find(([, pattern]) => pattern.test(pathname))?.[0] ?? null;
+  return NAV_ITEMS.find((item) => item.pattern.test(pathname))?.id ?? null;
 }
 
 /** `aria-current` value for a nav link: "page" on the section's own page, "true" inside it. */

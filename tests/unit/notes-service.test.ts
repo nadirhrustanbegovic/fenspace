@@ -333,6 +333,41 @@ describe("courses", () => {
     ).toEqual(["MTX 101"]);
   });
 
+  it("lists the courses the viewer follows for Home, by code (D-40)", async () => {
+    const { services, store } = setupServices();
+    const student = viewer(store, "usr_demo_student");
+    const mine = await services.courses.listViewerCourses(student);
+    expect(mine.programId).toBe(student.programId);
+    expect(mine.courses.map((course) => course.code)).toEqual([
+      "CSX 101",
+      "EEX 201",
+      "MTX 101",
+      "PHX 101",
+    ]);
+    expect(mine.courses.every((course) => course.following)).toBe(true);
+
+    await services.courses.setFollow(student, "crs_mtx101", false);
+    await services.courses.setFollow(student, "crs_csx305", true);
+    await services.courses.setFollow(student, "crs_csx305", true); // idempotent
+    const after = await services.courses.listViewerCourses(student);
+    expect(after.courses.map((course) => course.code)).toEqual([
+      "CSX 101",
+      "CSX 305",
+      "EEX 201",
+      "PHX 101",
+    ]);
+
+    const directory = await services.courses.listDirectory(student, { search: "CSX 305" });
+    expect(directory[0]?.following).toBe(true);
+    expect(await services.courses.setFollow(student, "crs_missing", true)).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+
+    const newcomer = await services.courses.listViewerCourses(viewer(store, "usr_sample_02"));
+    expect(newcomer.courses).toEqual([]);
+  });
+
   it("selects the current semester by default and honors a requested one", async () => {
     const { services, store } = setupServices();
     const reader = viewer(store, "usr_demo_student");

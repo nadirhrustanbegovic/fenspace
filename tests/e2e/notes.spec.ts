@@ -7,10 +7,10 @@ const SAMPLE_PDF = Buffer.from(
 
 test("students find a course and see the top note for every week", async ({ page }) => {
   await devSignIn(page, /^Demo Business Student/);
-  await page.goto("/notes");
+  await page.goto("/courses");
   await page.getByLabel("Search courses").fill("csx 1");
-  await page.getByRole("button", { name: "Search" }).click();
-  await expect(page).toHaveURL(/\/notes\?q=csx\+1/);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/\/courses\?q=csx\+1/);
   await expect(page.getByText("1 course matching “csx 1”")).toBeVisible();
 
   await page

@@ -1,74 +1,111 @@
-import { Flag, LibraryBig, ListChecks, UsersRound, type LucideIcon } from "lucide-react";
+import {
+  ChevronRight,
+  Flag,
+  LibraryBig,
+  ListChecks,
+  ScrollText,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AccessDenied } from "@/components/feedback/access-denied";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { can, type Permission } from "@/domain/permissions";
+import { pluralize } from "@/lib/format";
 import { requireViewer } from "@/server/auth/session";
+import { services } from "@/server/container";
 
 export const metadata: Metadata = { title: "Admin & moderation" };
 
 const AREAS: {
+  id: string;
   title: string;
   description: string;
   permission: Permission;
-  milestone: string;
+  href: string;
   icon: LucideIcon;
 }[] = [
   {
+    id: "moderation",
     title: "Moderation queue",
-    description: "Review reported notes, answers and discussions, then hide or restore content.",
+    description:
+      "Review reported notes, questions, answers and replies, then hide, restore or dismiss.",
     permission: "moderation:review",
-    milestone: "milestone 4",
+    href: "/admin/moderation",
     icon: Flag,
   },
   {
+    id: "faq",
     title: "Curated FAQs",
-    description: "Create and maintain recurring questions for each course.",
+    description:
+      "Add and edit recurring questions from each course's Q&A tab, or promote a discussion.",
     permission: "faq:manage",
-    milestone: "milestone 3",
+    href: "/courses",
     icon: ListChecks,
   },
   {
+    id: "users",
+    title: "Users & roles",
+    description:
+      "Find accounts, grant or revoke moderator access, suspend accounts and correct names.",
+    permission: "roles:manage",
+    href: "/admin/users",
+    icon: UsersRound,
+  },
+  {
+    id: "catalog",
     title: "Course catalog",
-    description: "Courses, instructors, academic periods, offerings and teaching weeks.",
+    description: "Semester dates and weeks, course offerings, professors and course overviews.",
     permission: "catalog:manage",
-    milestone: "milestone 4",
+    href: "/admin/catalog",
     icon: LibraryBig,
   },
   {
-    title: "Roles",
-    description: "Grant or revoke moderator access. Nobody can change their own role.",
-    permission: "roles:manage",
-    milestone: "milestone 4",
-    icon: UsersRound,
+    id: "audit",
+    title: "Audit log",
+    description: "Every moderation and admin action, who took it and why.",
+    permission: "audit:read",
+    href: "/admin/audit",
+    icon: ScrollText,
   },
 ];
 
 async function AdminOverview() {
   const viewer = await requireViewer();
   if (!can(viewer.role, "moderation:review")) return <AccessDenied />;
+  const { moderation } = await services();
+  const openReports = await moderation.countOpenReports(viewer);
   const areas = AREAS.filter((area) => can(viewer.role, area.permission));
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
-      {areas.map(({ title, description, milestone, icon: Icon }) => (
-        <li key={title}>
-          <Card className="h-full">
-            <CardHeader className="gap-3">
-              <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-brand-navy">
+      {areas.map(({ id, title, description, href, icon: Icon }) => (
+        <li key={id}>
+          <Link
+            href={href}
+            className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm transition-colors outline-none hover:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-brand-ink">
                 <Icon className="size-5" aria-hidden />
               </span>
-              <CardTitle className="font-semibold">
-                <h2>{title}</h2>
-              </CardTitle>
-              <CardDescription>{description}</CardDescription>
-              <Badge variant="secondary">Planned for {milestone}</Badge>
-            </CardHeader>
-          </Card>
+              {id === "moderation" && openReports ? (
+                <Badge>{pluralize(openReports, "open report")}</Badge>
+              ) : null}
+            </span>
+            <span className="flex items-center gap-1 text-base font-semibold text-foreground">
+              <h2>{title}</h2>
+              <ChevronRight
+                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </span>
+            <span className="text-sm text-muted-foreground">{description}</span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -80,7 +117,7 @@ export default function AdminPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Admin & moderation"
-        description="Tools for keeping FENSpace accurate, fair and safe. Access is checked on the server."
+        description="Tools for keeping FENSpace accurate, fair and safe. Every action is checked on the server and written to the audit log."
       />
       <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
         <AdminOverview />

@@ -71,7 +71,7 @@ export function OverviewTab({
           aria-labelledby={`about-${course.id}`}
           className="flex flex-col gap-2 rounded-xl border bg-card p-5 shadow-sm"
         >
-          <h2 id={`about-${course.id}`} className="text-lg font-semibold text-brand-navy">
+          <h2 id={`about-${course.id}`} className="text-lg font-semibold text-brand-ink">
             About this course
           </h2>
           <SourceBadge source="official" note="Course catalog" />
@@ -82,7 +82,7 @@ export function OverviewTab({
           aria-labelledby={`overview-${course.id}`}
           className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm"
         >
-          <h2 id={`overview-${course.id}`} className="text-lg font-semibold text-brand-navy">
+          <h2 id={`overview-${course.id}`} className="text-lg font-semibold text-brand-ink">
             {selectedLabel ? `${selectedLabel} overview` : "Semester overview"}
           </h2>
           {overview && overview.sections.length > 0 ? (

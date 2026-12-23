@@ -43,7 +43,7 @@ async function AskSection({
             {context.course.code} · Discussion
           </Link>
         </nav>
-        <h1 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
           Ask a question
         </h1>
         <p className="text-muted-foreground">

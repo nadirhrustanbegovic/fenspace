@@ -52,6 +52,13 @@ function failureState(error: QaFailure, values: Record<string, string>): ActionF
         fieldErrors: {},
         values,
       };
+    case "locked":
+      return {
+        status: "error",
+        message: "A moderator locked this discussion, so it takes no new answers or replies.",
+        fieldErrors: {},
+        values,
+      };
   }
 }
 
@@ -61,7 +68,9 @@ function simpleFailure(error: QaFailure): SimpleActionResult {
     message:
       error.kind === "forbidden"
         ? "You don't have permission to do that."
-        : "This content is no longer available.",
+        : error.kind === "locked"
+          ? "A moderator locked this discussion."
+          : "This content is no longer available.",
   };
 }
 

@@ -18,8 +18,10 @@ export async function DevModeBanner() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-xs sm:px-6">
         <FlaskConical className="size-3.5 shrink-0" aria-hidden />
         <p>
-          <strong className="font-semibold">Development mode.</strong> All data is fictional and
-          resets when the server restarts.
+          <strong className="font-semibold">Development mode.</strong>{" "}
+          {config.usesFictionalData
+            ? "All data is fictional and resets when the server restarts."
+            : "Data is stored in the database. Sign-in emails go to the dev mailbox, and sign-ins end when the server restarts."}
         </p>
         {dev ? (
           <Link href="/dev/mailbox" className="font-medium underline underline-offset-2">

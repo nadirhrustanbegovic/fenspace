@@ -4,6 +4,7 @@ import type * as React from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { CourseContext } from "@/server/services/course-service";
+import { FollowButton } from "./follow-button";
 
 export type CourseSection = "notes" | "qa";
 
@@ -41,10 +42,10 @@ export function CourseHeader({
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link
-              href={section === "notes" ? "/notes" : "/qa"}
+              href="/courses"
               className="underline-offset-4 hover:text-foreground hover:underline"
             >
-              {section === "notes" ? "Study Notes" : "Course Q&A"}
+              Courses
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -56,8 +57,8 @@ export function CourseHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-primary">{course.code}</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-brand-navy sm:text-3xl">
+          <p className="text-sm font-semibold text-primary-strong">{course.code}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-brand-ink sm:text-3xl">
             {course.title}
           </h1>
           {selected ? (
@@ -69,7 +70,15 @@ export function CourseHeader({
             </p>
           ) : null}
         </div>
-        {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <FollowButton
+            courseId={course.id}
+            courseName={`${course.code} ${course.title}`}
+            following={context.following}
+            size="default"
+          />
+          {actions}
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -84,7 +93,7 @@ export function CourseHeader({
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                      current && "bg-card text-brand-navy shadow-sm",
+                      current && "bg-card text-brand-ink shadow-sm",
                     )}
                   >
                     {item.label}
@@ -106,8 +115,8 @@ export function CourseHeader({
                       href={courseSectionHref(course.id, section, offering.id)}
                       aria-current={current ? "true" : undefined}
                       className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground",
-                        current && "border-primary bg-accent text-brand-navy",
+                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary-strong hover:text-foreground",
+                        current && "border-primary-strong bg-accent text-brand-ink",
                       )}
                     >
                       {offering.label}

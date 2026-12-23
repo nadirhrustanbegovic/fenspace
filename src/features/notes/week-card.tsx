@@ -35,7 +35,7 @@ export function WeekCard({
       className="flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
     >
       <header className="flex flex-col gap-0.5">
-        <h2 id={headingId} className="font-semibold text-brand-navy">
+        <h2 id={headingId} className="font-semibold text-brand-ink">
           Week {week.weekNumber}
         </h2>
         <p className="text-sm text-muted-foreground">{week.topic ?? "Topic not listed"}</p>
@@ -52,7 +52,7 @@ export function WeekCard({
             rel="noopener"
             className="flex gap-2 font-medium text-foreground underline-offset-4 hover:underline"
           >
-            <FileText className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <FileText className="mt-0.5 size-4 shrink-0 text-primary-strong" aria-hidden />
             <span>
               {top.title}
               <span className="sr-only"> (opens the PDF in a new tab)</span>
@@ -87,7 +87,7 @@ export function WeekCard({
       {week.submissionCount > 0 ? (
         <Link
           href={weekHref(courseId, offeringId, week.weekNumber)}
-          className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary-strong underline-offset-4 hover:underline"
         >
           View all {pluralize(week.submissionCount, "submission")}
           <span className="sr-only"> for week {week.weekNumber}</span>

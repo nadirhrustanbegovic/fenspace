@@ -97,7 +97,7 @@ export function RegisterForm({
               href="/guidelines"
               target="_blank"
               rel="noopener"
-              className="font-medium text-primary underline underline-offset-4"
+              className="font-medium text-primary-strong underline underline-offset-4"
             >
               community guidelines
             </Link>

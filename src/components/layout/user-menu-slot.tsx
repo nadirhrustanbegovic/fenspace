@@ -1,7 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { initials, ROLE_LABELS } from "@/domain/identity";
+import { avatarAnimalFor } from "@/domain/avatars";
+import { ROLE_LABELS } from "@/domain/identity";
 import { can } from "@/domain/permissions";
 import { requireViewer } from "@/server/auth/session";
+import { services } from "@/server/container";
 import { UserMenu } from "./user-menu";
 
 /**
@@ -11,13 +13,16 @@ import { UserMenu } from "./user-menu";
  */
 export async function UserMenuSlot() {
   const viewer = await requireViewer();
+  const { moderation } = await services();
+  const openReports = await moderation.countOpenReports(viewer);
   return (
     <UserMenu
       displayName={viewer.displayName}
       email={viewer.email}
       roleLabel={ROLE_LABELS[viewer.role]}
-      initials={initials(viewer.displayName)}
+      animal={avatarAnimalFor(viewer.id)}
       showAdmin={can(viewer.role, "moderation:review")}
+      openReports={openReports}
     />
   );
 }

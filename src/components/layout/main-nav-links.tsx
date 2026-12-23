@@ -26,7 +26,7 @@ export function MainNavLinks({
                 aria-current={current}
                 className={cn(
                   "inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                  current && "bg-accent text-brand-navy",
+                  current && "bg-accent text-brand-ink",
                 )}
               >
                 <NavIcon id={item.id} className="size-4" />

@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarAnimalFor, type AvatarAnimal } from "@/domain/avatars";
 import * as z from "zod";
 import type { Viewer } from "@/domain/identity";
 import { can } from "@/domain/permissions";
@@ -24,15 +25,28 @@ import type {
   AccountRepository,
   CatalogRepository,
   QaRepository,
+  ReportRepository,
   VoteRepository,
   VoteTargetType,
 } from "@/server/ports";
+import type { ContentType } from "@/domain/moderation";
 import type { RateLimiter } from "@/server/rate-limit";
 
-export interface ReplyView {
+/** What every piece of Q&A content offers for reporting and moderation. */
+interface SafetyFields {
+  /** Public profile ID of the author; null for deleted or suspended accounts. */
+  authorProfileId: string | null;
+  /** Students can report other people's content; moderators hide it instead. */
+  canReport: boolean;
+  viewerReported: boolean;
+  canModerate: boolean;
+}
+
+export interface ReplyView extends SafetyFields {
   id: string;
   body: string;
   authorName: string;
+  authorAnimal: AvatarAnimal | null;
   createdAt: Date;
   edited: boolean;
   voteCount: number;
@@ -41,12 +55,13 @@ export interface ReplyView {
   isOwn: boolean;
 }
 
-export interface AnswerView {
+export interface AnswerView extends SafetyFields {
   id: string;
   /** Null when the author removed the answer but replies to it remain. */
   body: string | null;
   removed: boolean;
   authorName: string | null;
+  authorAnimal: AvatarAnimal | null;
   createdAt: Date;
   edited: boolean;
   /** Semester the advice is based on (FAQ answers). */
@@ -63,13 +78,14 @@ export interface AnswerView {
   replies: ReplyView[];
 }
 
-export interface QuestionView {
+export interface QuestionView extends SafetyFields {
   id: string;
   kind: QuestionKind;
   course: { id: string; code: string; title: string };
   title: string;
   body: string | null;
   authorName: string;
+  authorAnimal: AvatarAnimal | null;
   createdAt: Date;
   edited: boolean;
   periodLabel: string | null;
@@ -82,6 +98,8 @@ export interface QuestionView {
   canAcceptAnswers: boolean;
   canPromote: boolean;
   canAnswer: boolean;
+  /** A moderator locked the discussion: no new answers or replies. */
+  locked: boolean;
   resolved: boolean;
   promotedFromDiscussion: boolean;
   answerCount: number;
@@ -109,6 +127,7 @@ export interface DiscussionSummary {
   title: string;
   excerpt: string | null;
   authorName: string;
+  authorAnimal: AvatarAnimal | null;
   createdAt: Date;
   periodLabel: string | null;
   voteCount: number;
@@ -127,6 +146,7 @@ export type QaFailure =
   | { kind: "validation"; fieldErrors: Record<string, string[] | undefined> }
   | { kind: "not_found" }
   | { kind: "forbidden" }
+  | { kind: "locked" }
   | { kind: "rate_limited"; retryAfterSeconds: number };
 
 export type QaVoteTarget = Exclude<VoteTargetType, "note">;
@@ -137,11 +157,32 @@ export interface QaServiceDeps {
   votes: VoteRepository;
   accounts: AccountRepository;
   catalog: CatalogRepository;
+  reports: ReportRepository;
   clock: Clock;
   postLimiter: RateLimiter;
 }
 
 const FORMER_STUDENT = "Former student";
+
+interface AuthorInfo {
+  name: string;
+  /** Null for suspended accounts: their profile isn't shown. */
+  profileId: string | null;
+}
+type AuthorMap = ReadonlyMap<string, AuthorInfo>;
+
+function nameOf(authors: AuthorMap, authorId: string): string {
+  return authors.get(authorId)?.name ?? FORMER_STUDENT;
+}
+
+/** The author's avatar, or null for a deleted account (shown as "Former student"). */
+function animalOf(authors: AuthorMap, authorId: string): AvatarAnimal | null {
+  return authors.has(authorId) ? avatarAnimalFor(authorId) : null;
+}
+
+function profileOf(authors: AuthorMap, authorId: string): string | null {
+  return authors.get(authorId)?.profileId ?? null;
+}
 
 /**
  * Course Q&A: curated FAQ, open discussion, answers, replies and votes. Every rule
@@ -180,7 +221,7 @@ export class QaService {
         id: question.id,
         title: question.title,
         body: question.body,
-        askedByName: question.promotedAt ? (names.get(question.authorId) ?? FORMER_STUDENT) : null,
+        askedByName: question.promotedAt ? nameOf(names, question.authorId) : null,
         answers: markTopVoted(ranked),
       };
     });
@@ -206,7 +247,8 @@ export class QaService {
       id: question.id,
       title: question.title,
       excerpt: question.body ? excerpt(question.body) : null,
-      authorName: names.get(question.authorId) ?? FORMER_STUDENT,
+      authorName: nameOf(names, question.authorId),
+      authorAnimal: animalOf(names, question.authorId),
       createdAt: question.createdAt,
       periodLabel: question.offeringId ? (labels.get(question.offeringId) ?? null) : null,
       voteCount: voteCounts.get(question.id) ?? 0,
@@ -241,7 +283,7 @@ export class QaService {
       (answer) =>
         answer.visibility === "visible" || replies.some((reply) => reply.answerId === answer.id),
     );
-    const [labels, names, questionVotes] = await Promise.all([
+    const [labels, names, questionVotes, questionReported] = await Promise.all([
       this.periodLabels(course.id),
       this.authorNames([
         question.authorId,
@@ -249,6 +291,7 @@ export class QaService {
         ...replies.map((reply) => reply.authorId),
       ]),
       this.voteState(viewer, "question", [question.id]),
+      this.reportedBy(viewer, "question", [question.id]),
     ]);
 
     const replyViews = await this.replyViews(viewer, replies, names);
@@ -261,7 +304,16 @@ export class QaService {
 
     const isDiscussion = question.kind === "discussion";
     const acceptedId = isDiscussion ? question.acceptedAnswerId : null;
-    const views = await this.answerViews(viewer, shown, labels, names, acceptedId, repliesByAnswer);
+    const locked = question.lockedAt !== null;
+    const views = await this.answerViews(
+      viewer,
+      shown,
+      labels,
+      names,
+      acceptedId,
+      repliesByAnswer,
+      locked,
+    );
     const visible = markTopVoted(
       sortItems(
         views.filter((view) => !view.removed),
@@ -283,7 +335,11 @@ export class QaService {
         course: { id: course.id, code: course.code, title: course.title },
         title: question.title,
         body: question.body,
-        authorName: names.get(question.authorId) ?? FORMER_STUDENT,
+        authorName: nameOf(names, question.authorId),
+        authorAnimal: animalOf(names, question.authorId),
+        authorProfileId:
+          isDiscussion || question.promotedAt ? profileOf(names, question.authorId) : null,
+        ...this.safety(viewer, isOwn || !isDiscussion, questionReported, question.id),
         createdAt: question.createdAt,
         edited: question.updatedAt.getTime() > question.createdAt.getTime() && !question.promotedAt,
         periodLabel: question.offeringId ? (labels.get(question.offeringId) ?? null) : null,
@@ -295,7 +351,8 @@ export class QaService {
         canRemove: isDiscussion && isOwn,
         canAcceptAnswers: isDiscussion && isOwn,
         canPromote: isDiscussion && can(viewer.role, "faq:manage"),
-        canAnswer: can(viewer.role, "content:create"),
+        canAnswer: can(viewer.role, "content:create") && !locked,
+        locked,
         resolved: acceptedId !== null && visible.some((view) => view.id === acceptedId),
         promotedFromDiscussion: question.promotedAt !== null,
         answerCount: visible.length,
@@ -440,7 +497,10 @@ export class QaService {
         return err({ kind: "not_found" });
       }
     }
-    await this.deps.qa.updateQuestion(question.id, { acceptedAnswerId: answerId });
+    await this.deps.qa.updateQuestion(question.id, {
+      acceptedAnswerId: answerId,
+      acceptedAt: answerId ? this.deps.clock() : null,
+    });
     return ok({ questionId: question.id });
   }
 
@@ -454,6 +514,7 @@ export class QaService {
     if (!can(viewer.role, "content:create")) return err({ kind: "forbidden" });
     const question = await this.visibleQuestion(questionId);
     if (!question) return err({ kind: "not_found" });
+    if (question.lockedAt) return err({ kind: "locked" });
     const parsed = answerSchema.safeParse(input);
     if (!parsed.success) return err(validation(parsed.error));
     if (!(await this.offeringBelongs(question.courseId, parsed.data.offeringId))) {
@@ -505,7 +566,7 @@ export class QaService {
     });
     const question = await this.deps.qa.getQuestion(answer.questionId);
     if (question?.acceptedAnswerId === answer.id) {
-      await this.deps.qa.updateQuestion(question.id, { acceptedAnswerId: null });
+      await this.deps.qa.updateQuestion(question.id, { acceptedAnswerId: null, acceptedAt: null });
     }
     return ok({ questionId: answer.questionId });
   }
@@ -518,6 +579,9 @@ export class QaService {
     if (!can(viewer.role, "content:create")) return err({ kind: "forbidden" });
     const answer = await this.visibleAnswer(answerId);
     if (!answer) return err({ kind: "not_found" });
+    if ((await this.deps.qa.getQuestion(answer.questionId))?.lockedAt) {
+      return err({ kind: "locked" });
+    }
     const parsed = replySchema.safeParse(input);
     if (!parsed.success) return err(validation(parsed.error));
     const limited = this.consumePostLimit(viewer);
@@ -636,9 +700,33 @@ export class QaService {
     );
   }
 
-  private async authorNames(ids: readonly string[]): Promise<Map<string, string>> {
+  private async authorNames(ids: readonly string[]): Promise<Map<string, AuthorInfo>> {
     const accounts = await this.deps.accounts.listByIds([...new Set(ids)]);
-    return new Map(accounts.map((account) => [account.id, account.displayName]));
+    return new Map(
+      accounts.map((account) => [
+        account.id,
+        {
+          name: account.displayName,
+          profileId: account.status === "active" ? account.publicId : null,
+        },
+      ]),
+    );
+  }
+
+  /** Which of these items the viewer has an open report on. */
+  private async reportedBy(viewer: Viewer, type: ContentType, ids: readonly string[]) {
+    return ids.length
+      ? this.deps.reports.listReportedTargets(viewer.id, type, ids)
+      : new Set<string>();
+  }
+
+  private safety(viewer: Viewer, isOwn: boolean, reported: ReadonlySet<string>, id: string) {
+    const canModerate = can(viewer.role, "moderation:act");
+    return {
+      canReport: !isOwn && !canModerate && can(viewer.role, "content:report"),
+      viewerReported: reported.has(id),
+      canModerate,
+    };
   }
 
   private async voteState(viewer: Viewer, targetType: VoteTargetType, ids: readonly string[]) {
@@ -653,15 +741,16 @@ export class QaService {
     viewer: Viewer,
     answers: Answer[],
     labels: Map<string, string>,
-    names: Map<string, string>,
+    names: AuthorMap,
     acceptedId: string | null,
     repliesByAnswer: Map<string, ReplyView[]>,
+    locked = false,
   ): Promise<AnswerView[]> {
-    const { counts, voted } = await this.voteState(
-      viewer,
-      "answer",
-      answers.map((answer) => answer.id),
-    );
+    const ids = answers.map((answer) => answer.id);
+    const [{ counts, voted }, reported] = await Promise.all([
+      this.voteState(viewer, "answer", ids),
+      this.reportedBy(viewer, "answer", ids),
+    ]);
     const canCreate = can(viewer.role, "content:create");
     const canVote = can(viewer.role, "content:vote");
     return answers.map((answer) => {
@@ -671,7 +760,10 @@ export class QaService {
         id: answer.id,
         body: removed ? null : answer.body,
         removed,
-        authorName: removed ? null : (names.get(answer.authorId) ?? FORMER_STUDENT),
+        authorName: removed ? null : nameOf(names, answer.authorId),
+        authorAnimal: removed ? null : animalOf(names, answer.authorId),
+        authorProfileId: removed ? null : profileOf(names, answer.authorId),
+        ...this.safety(viewer, isOwn || removed, reported, answer.id),
         createdAt: answer.createdAt,
         edited: !removed && answer.updatedAt.getTime() > answer.createdAt.getTime(),
         periodLabel: answer.offeringId ? (labels.get(answer.offeringId) ?? null) : null,
@@ -681,7 +773,7 @@ export class QaService {
         isOwn,
         isAccepted: !removed && answer.id === acceptedId,
         isTopVoted: false,
-        canReply: !removed && canCreate,
+        canReply: !removed && canCreate && !locked,
         replies: repliesByAnswer.get(answer.id) ?? [],
       };
     });
@@ -690,18 +782,21 @@ export class QaService {
   private async replyViews(
     viewer: Viewer,
     replies: Reply[],
-    names: Map<string, string>,
+    names: AuthorMap,
   ): Promise<ReplyView[]> {
-    const { counts, voted } = await this.voteState(
-      viewer,
-      "reply",
-      replies.map((reply) => reply.id),
-    );
+    const ids = replies.map((reply) => reply.id);
+    const [{ counts, voted }, reported] = await Promise.all([
+      this.voteState(viewer, "reply", ids),
+      this.reportedBy(viewer, "reply", ids),
+    ]);
     const canVote = can(viewer.role, "content:vote");
     return replies.map((reply) => ({
       id: reply.id,
       body: reply.body,
-      authorName: names.get(reply.authorId) ?? FORMER_STUDENT,
+      authorName: nameOf(names, reply.authorId),
+      authorAnimal: animalOf(names, reply.authorId),
+      authorProfileId: profileOf(names, reply.authorId),
+      ...this.safety(viewer, reply.authorId === viewer.id, reported, reply.id),
       createdAt: reply.createdAt,
       edited: reply.updatedAt.getTime() > reply.createdAt.getTime(),
       voteCount: counts.get(reply.id) ?? 0,

@@ -14,14 +14,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:db": "vitest run --config vitest.db.config.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "db:create-dev": "node --env-file-if-exists=.env.local scripts/db/create-dev-copy.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db/migrate.mjs",
+    "db:rollback": "node --env-file-if-exists=.env.local scripts/db/rollback.mjs",
+    "admin:grant": "node --env-file-if-exists=.env.local scripts/db/grant-role.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.73.0",
+    "mysql2": "3.24.6",
     "next": "16.4.6",
     "radix-ui": "1.8.1",
     "react": "19.3.0",

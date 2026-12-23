@@ -21,6 +21,11 @@ export interface Question {
   body: string | null;
   /** Chosen by the asker (discussion only). Distinct from the most-upvoted answer. */
   acceptedAnswerId: string | null;
+  /** When the asker accepted the current answer. */
+  acceptedAt: Date | null;
+  /** Set by a moderator: no new answers or replies; reading and voting still work. */
+  lockedAt: Date | null;
+  lockedById: UserId | null;
   /** Set when a moderator moved a discussion question into the FAQ. */
   promotedAt: Date | null;
   promotedById: UserId | null;

@@ -176,7 +176,7 @@ export function UploadForm({
           <FieldDescription id={`${fileId}-description`}>
             {fileSummary ? (
               <span className="inline-flex items-center gap-1.5 text-foreground">
-                <FileText className="size-4 text-primary" aria-hidden />
+                <FileText className="size-4 text-primary-strong" aria-hidden />
                 {fileSummary}
               </span>
             ) : (

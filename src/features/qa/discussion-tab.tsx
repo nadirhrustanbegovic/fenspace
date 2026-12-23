@@ -1,3 +1,4 @@
+import { AnimalAvatar } from "@/components/brand/animal-avatar";
 import { ArrowBigUp, CircleCheckBig, MessageSquare, MessagesSquare, PenLine } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -62,7 +63,7 @@ export function DiscussionTab({
                   scroll={false}
                   className={cn(
                     "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground",
-                    sort === item.id && "bg-card text-brand-navy shadow-sm",
+                    sort === item.id && "bg-card text-brand-ink shadow-sm",
                   )}
                 >
                   {item.label}
@@ -127,12 +128,19 @@ export function DiscussionTab({
                   ) : null}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {item.resolved ? (
-                      <Badge className="bg-success text-white">
+                      <Badge className="bg-success text-success-foreground">
                         <CircleCheckBig aria-hidden />
                         Resolved
                       </Badge>
                     ) : null}
                     <span>
+                      {item.authorAnimal ? (
+                        <AnimalAvatar
+                          animal={item.authorAnimal}
+                          size="xs"
+                          className="mr-1.5 inline-flex align-middle"
+                        />
+                      ) : null}
                       {item.authorName} ·{" "}
                       <time dateTime={item.createdAt.toISOString()}>
                         {formatDate(item.createdAt)}

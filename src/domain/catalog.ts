@@ -44,6 +44,8 @@ export interface AcademicPeriod {
   /** Calendar dates, ISO `YYYY-MM-DD`. */
   startsOn: string;
   endsOn: string;
+  /** Teaching weeks of every offering in this period. */
+  weekCount: number;
 }
 
 /** A course as taught in one academic period (term-specific). */

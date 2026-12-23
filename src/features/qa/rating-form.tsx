@@ -47,7 +47,7 @@ export function RatingForm({
               <label
                 key={instructor.id}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-accent",
+                  "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary-strong has-checked:bg-accent",
                 )}
               >
                 <input
@@ -80,7 +80,7 @@ export function RatingForm({
           {[1, 2, 3, 4, 5].map((score) => (
             <label
               key={score}
-              className="relative flex cursor-pointer flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center text-xs has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              className="relative flex cursor-pointer flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center text-xs has-checked:border-primary-strong has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
             >
               {/* Transparent radio covering the whole option: native keyboard and pointer behaviour. */}
               <input
@@ -90,7 +90,7 @@ export function RatingForm({
                 defaultChecked={selected?.yourScore === score}
                 className="absolute inset-0 size-full cursor-pointer appearance-none rounded-lg opacity-0 focus-visible:outline-none"
               />
-              <span className="text-lg font-semibold text-brand-navy" aria-hidden>
+              <span className="text-lg font-semibold text-brand-ink" aria-hidden>
                 {score}
               </span>
               <span>{DIFFICULTY_LABELS[score]}</span>

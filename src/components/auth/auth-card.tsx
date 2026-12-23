@@ -15,7 +15,7 @@ export function AuthCard({
   return (
     <Card className="gap-6 py-6 shadow-sm">
       <CardHeader className="gap-1.5 px-6">
-        <h1 className="text-xl font-semibold tracking-tight text-brand-navy">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-brand-ink">{title}</h1>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </CardHeader>
       <CardContent className="px-6">{children}</CardContent>

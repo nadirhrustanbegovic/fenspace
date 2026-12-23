@@ -1,4 +1,4 @@
-import { CircleCheckBig, ListPlus, Undo2 } from "lucide-react";
+import { CircleCheckBig, ListPlus, Lock, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,9 @@ import {
   QUESTION_TITLE_MAX_LENGTH,
   REPLY_BODY_MAX_LENGTH,
 } from "@/domain/qa";
+import { ModerateButton } from "@/features/moderation/moderate-button";
+import { SafetyActions } from "@/features/moderation/safety-actions";
+import { AuthorName } from "@/features/people/author-name";
 import { VoteButton } from "@/features/voting/vote-button";
 import { formatDate } from "@/lib/format";
 import type { AnswerView, QuestionView, ReplyView } from "@/server/services/qa-service";
@@ -38,8 +41,11 @@ export function QuestionHeader({ question }: { question: QuestionView }) {
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <Link href="/qa" className="underline-offset-4 hover:text-foreground hover:underline">
-              Course Q&amp;A
+            <Link
+              href="/courses"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Courses
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -66,15 +72,21 @@ export function QuestionHeader({ question }: { question: QuestionView }) {
       <div className="flex flex-wrap gap-2">
         {isFaq ? <Badge variant="secondary">FAQ</Badge> : null}
         {question.resolved ? (
-          <Badge className="bg-success text-white">
+          <Badge className="bg-success text-success-foreground">
             <CircleCheckBig aria-hidden />
             Resolved
           </Badge>
         ) : null}
         {question.periodLabel ? <Badge variant="outline">{question.periodLabel}</Badge> : null}
+        {question.locked ? (
+          <Badge variant="outline">
+            <Lock aria-hidden />
+            Locked
+          </Badge>
+        ) : null}
       </div>
 
-      <h1 className="text-2xl font-semibold tracking-tight text-balance break-words text-brand-navy sm:text-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-balance break-words text-brand-ink sm:text-3xl">
         {question.title}
       </h1>
       {question.body ? (
@@ -96,7 +108,11 @@ export function QuestionHeader({ question }: { question: QuestionView }) {
         <p className="text-xs text-muted-foreground">
           {isFaq && !question.promotedFromDiscussion ? "Added by moderators" : "Asked by "}
           {!isFaq || question.promotedFromDiscussion ? (
-            <span className="font-medium text-foreground">{question.authorName}</span>
+            <AuthorName
+              name={question.authorName}
+              animal={question.authorAnimal}
+              profileId={question.authorProfileId}
+            />
           ) : null}{" "}
           ·{" "}
           <time dateTime={question.createdAt.toISOString()}>{formatDate(question.createdAt)}</time>
@@ -136,8 +152,33 @@ export function QuestionHeader({ question }: { question: QuestionView }) {
               </Button>
             </form>
           ) : null}
+          {question.canModerate ? (
+            <ModerateButton
+              kind={question.locked ? "unlock" : "lock"}
+              targetType="question"
+              targetId={question.id}
+              subject="this discussion"
+            />
+          ) : null}
+          <SafetyActions
+            targetType="question"
+            targetId={question.id}
+            subject="this question"
+            canReport={question.canReport}
+            viewerReported={question.viewerReported}
+            canModerate={question.canModerate}
+          />
         </div>
       </div>
+      {question.locked ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm text-muted-foreground"
+        >
+          <Lock className="size-4 shrink-0" aria-hidden />A moderator locked this discussion. You
+          can still read and vote, but not answer or reply.
+        </p>
+      ) : null}
     </header>
   );
 }
@@ -157,8 +198,12 @@ function ReplyItem({ reply }: { reply: ReplyView }) {
           isOwn={reply.isOwn}
         />
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{reply.authorName}</span> ·{" "}
-          <time dateTime={reply.createdAt.toISOString()}>{formatDate(reply.createdAt)}</time>
+          <AuthorName
+            name={reply.authorName}
+            animal={reply.authorAnimal}
+            profileId={reply.authorProfileId}
+          />{" "}
+          · <time dateTime={reply.createdAt.toISOString()}>{formatDate(reply.createdAt)}</time>
           {reply.edited ? " · edited" : ""}
         </p>
         {reply.isOwn ? (
@@ -180,7 +225,16 @@ function ReplyItem({ reply }: { reply: ReplyView }) {
               confirmLabel="Remove reply"
             />
           </span>
-        ) : null}
+        ) : (
+          <SafetyActions
+            targetType="reply"
+            targetId={reply.id}
+            subject={`reply by ${reply.authorName}`}
+            canReport={reply.canReport}
+            viewerReported={reply.viewerReported}
+            canModerate={reply.canModerate}
+          />
+        )}
       </div>
     </li>
   );
@@ -197,16 +251,17 @@ export function AnswerCard({
 }) {
   return (
     <article
+      id={`answer-${answer.id}`}
       aria-label={answer.removed ? "Removed answer" : `Answer by ${answer.authorName}`}
       className={
         answer.isAccepted
-          ? "flex flex-col gap-4 rounded-xl border-2 border-success/40 bg-card p-5 shadow-sm"
-          : "flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm"
+          ? "flex scroll-mt-20 flex-col gap-4 rounded-xl border-2 border-success/40 bg-card p-5 shadow-sm"
+          : "flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm"
       }
     >
       <AnswerContent answer={answer} />
 
-      {!answer.removed && (canAccept || answer.isOwn) ? (
+      {!answer.removed && (canAccept || answer.isOwn || answer.canReport || answer.canModerate) ? (
         <div className="flex flex-wrap items-center gap-1">
           {canAccept ? (
             <form
@@ -251,7 +306,16 @@ export function AnswerCard({
                 confirmLabel="Remove answer"
               />
             </>
-          ) : null}
+          ) : (
+            <SafetyActions
+              targetType="answer"
+              targetId={answer.id}
+              subject={`answer by ${answer.authorName ?? "a student"}`}
+              canReport={answer.canReport}
+              viewerReported={answer.viewerReported}
+              canModerate={answer.canModerate}
+            />
+          )}
         </div>
       ) : null}
 

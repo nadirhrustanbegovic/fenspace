@@ -1,5 +1,6 @@
 import { CircleCheckBig, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { AuthorName } from "@/features/people/author-name";
 import { VoteButton } from "@/features/voting/vote-button";
 import { formatDate } from "@/lib/format";
 import type { AnswerView } from "@/server/services/qa-service";
@@ -16,7 +17,7 @@ export function AnswerContent({ answer }: { answer: AnswerView }) {
       {answer.isAccepted || answer.isTopVoted || answer.isOwn ? (
         <div className="flex flex-wrap gap-2">
           {answer.isAccepted ? (
-            <Badge className="bg-success text-white">
+            <Badge className="bg-success text-success-foreground">
               <CircleCheckBig aria-hidden />
               Accepted answer
             </Badge>
@@ -42,8 +43,13 @@ export function AnswerContent({ answer }: { answer: AnswerView }) {
           isOwn={answer.isOwn}
         />
         <p className="text-xs text-muted-foreground">
-          by <span className="font-medium text-foreground">{answer.authorName}</span> ·{" "}
-          <time dateTime={answer.createdAt.toISOString()}>{formatDate(answer.createdAt)}</time>
+          by{" "}
+          <AuthorName
+            name={answer.authorName ?? "a student"}
+            animal={answer.authorAnimal}
+            profileId={answer.authorProfileId}
+          />{" "}
+          · <time dateTime={answer.createdAt.toISOString()}>{formatDate(answer.createdAt)}</time>
           {answer.periodLabel ? ` · took the course in ${answer.periodLabel}` : ""}
           {answer.edited ? " · edited" : ""}
         </p>

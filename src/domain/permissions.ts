@@ -14,7 +14,12 @@ const MODERATOR_PERMISSIONS = [
   "faq:manage",
 ] as const;
 
-const ADMIN_PERMISSIONS = [...MODERATOR_PERMISSIONS, "catalog:manage", "roles:manage"] as const;
+const ADMIN_PERMISSIONS = [
+  ...MODERATOR_PERMISSIONS,
+  "catalog:manage",
+  "roles:manage",
+  "audit:read",
+] as const;
 
 export type Permission = (typeof ADMIN_PERMISSIONS)[number];
 

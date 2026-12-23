@@ -5,35 +5,38 @@ import { isDevToolsPath, isProtectedPath } from "@/lib/routes";
 describe("active navigation section", () => {
   it.each([
     ["/dashboard", "home"],
-    ["/notes", "notes"],
-    ["/courses/crs_csx101/notes", "notes"],
-    ["/courses/crs_csx101/notes/3", "notes"],
-    ["/qa", "qa"],
-    ["/courses/crs_csx101/qa", "qa"],
-    ["/questions/q_123", "qa"],
     ["/courses", "courses"],
     ["/courses/crs_csx101", "courses"],
+    ["/courses/crs_csx101/notes", "courses"],
+    ["/courses/crs_csx101/notes/3", "courses"],
+    ["/courses/crs_csx101/qa", "courses"],
+    ["/questions/q_123", "courses"],
+    ["/contributors", "contributors"],
     ["/profile", null],
-    ["/notesy", null],
+    ["/coursesy", null],
   ])("%s -> %s", (pathname, expected) => {
     expect(getActiveSection(pathname)).toBe(expected);
   });
 
+  it("has the Home, Courses and Top Contributors tabs, in that order", () => {
+    expect(NAV_ITEMS.map((item) => item.label)).toEqual(["Home", "Courses", "Top Contributors"]);
+  });
+
   it('marks the section page as "page" and pages inside it as "true"', () => {
-    const notes = NAV_ITEMS.find((item) => item.id === "notes");
-    if (!notes) throw new Error("missing notes item");
-    expect(ariaCurrentFor(notes, "notes", "/notes")).toBe("page");
-    expect(ariaCurrentFor(notes, "notes", "/courses/c1/notes")).toBe("true");
-    expect(ariaCurrentFor(notes, "qa", "/qa")).toBeUndefined();
+    const courses = NAV_ITEMS.find((item) => item.id === "courses");
+    if (!courses) throw new Error("missing courses item");
+    expect(ariaCurrentFor(courses, "courses", "/courses")).toBe("page");
+    expect(ariaCurrentFor(courses, "courses", "/courses/c1/notes")).toBe("true");
+    expect(ariaCurrentFor(courses, "home", "/dashboard")).toBeUndefined();
   });
 });
 
 describe("route classification", () => {
   it.each([
     "/dashboard",
-    "/notes",
-    "/qa",
+    "/courses",
     "/courses/x/notes",
+    "/contributors",
     "/questions/q1",
     "/profile",
     "/admin",

@@ -119,6 +119,9 @@ function question(
     title,
     body,
     acceptedAnswerId: null,
+    acceptedAt: null,
+    lockedAt: null,
+    lockedById: null,
     promotedAt: null,
     promotedById: null,
     visibility: "visible",
@@ -196,7 +199,11 @@ const QUESTIONS: Question[] = [
     "Is Python 3.12 fine for the labs?",
     "The lab handout mentions an older version. Will my 3.12 install cause problems?",
     "2026-10-02T10:00:00Z",
-    { offeringId: "off_csx101_2026_27_fall", acceptedAnswerId: "a_c101_python_1" },
+    {
+      offeringId: "off_csx101_2026_27_fall",
+      acceptedAnswerId: "a_c101_python_1",
+      acceptedAt: at("2026-10-02T12:00:00Z"),
+    },
   ),
   question(
     "q_c101_recursion",
@@ -226,7 +233,26 @@ const QUESTIONS: Question[] = [
     "Good video explanations of loops?",
     "Looking for short videos, ideally under 10 minutes.",
     "2026-10-12T09:30:00Z",
-    { offeringId: "off_csx101_2026_27_fall", acceptedAnswerId: "a_c101_videos_1" },
+    {
+      offeringId: "off_csx101_2026_27_fall",
+      acceptedAnswerId: "a_c101_videos_1",
+      acceptedAt: at("2026-10-13T08:00:00Z"),
+    },
+  ),
+  // MTX 101 discussion: the demo student's question, so "For you" on Home has something.
+  question(
+    "q_m101_lhopital",
+    "crs_mtx101",
+    "discussion",
+    "usr_demo_student",
+    "When should I use L'Hôpital's rule?",
+    "I never know whether to simplify first or go straight to derivatives.",
+    "2026-11-26T17:00:00Z",
+    {
+      offeringId: "off_mtx101_2026_27_fall",
+      acceptedAnswerId: "a_m101_lhopital_1",
+      acceptedAt: at("2026-11-27T20:00:00Z"),
+    },
   ),
 ];
 
@@ -251,6 +277,13 @@ function answer(
 }
 
 const ANSWERS: Answer[] = [
+  answer(
+    "a_m101_lhopital_1",
+    "q_m101_lhopital",
+    "usr_sample_08",
+    "Only when you get 0/0 or ∞/∞ after substituting. Always try simplifying or factoring first; it's usually faster.",
+    "2026-11-27T09:00:00Z",
+  ),
   answer(
     "a_c101_midterm_1",
     "q_c101_faq_midterm",

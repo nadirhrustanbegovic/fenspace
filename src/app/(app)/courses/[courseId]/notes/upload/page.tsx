@@ -47,7 +47,7 @@ async function UploadSection({
             {context.course.code} · {offering.label}
           </Link>
         </nav>
-        <h1 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
           Upload notes
         </h1>
         <p className="text-muted-foreground">
@@ -74,7 +74,7 @@ async function UploadSection({
         Please follow the{" "}
         <Link
           href="/guidelines"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-primary-strong underline-offset-4 hover:underline"
         >
           community guidelines
         </Link>

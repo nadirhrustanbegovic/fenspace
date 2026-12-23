@@ -2,7 +2,7 @@
 
 import { ChevronDown, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AnimalAvatar } from "@/components/brand/animal-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,17 +12,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { AvatarAnimal } from "@/domain/avatars";
 import { signOutAction } from "@/features/auth/actions";
 
 export interface UserMenuProps {
   displayName: string;
   email: string;
   roleLabel: string;
-  initials: string;
+  animal: AvatarAnimal;
   showAdmin: boolean;
+  /** Open reports, for moderators and admins; null for students. */
+  openReports: number | null;
 }
 
-export function UserMenu({ displayName, email, roleLabel, initials, showAdmin }: UserMenuProps) {
+export function UserMenu({
+  displayName,
+  email,
+  roleLabel,
+  animal,
+  showAdmin,
+  openReports,
+}: UserMenuProps) {
+  const reports = openReports ?? 0;
+  const reportsLabel = reports === 1 ? "1 open report" : `${reports} open reports`;
   return (
     <>
       {/* The menu renders in a portal, so the logout button submits this form by id. */}
@@ -32,13 +44,17 @@ export function UserMenu({ displayName, email, roleLabel, initials, showAdmin }:
           <Button
             variant="ghost"
             className="h-10 gap-2 px-1.5 sm:px-2"
-            aria-label={`Account menu for ${displayName}`}
+            aria-label={`Account menu for ${displayName}${reports ? `, ${reportsLabel}` : ""}`}
           >
-            <Avatar>
-              <AvatarFallback className="bg-secondary font-medium text-secondary-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
+            <span className="relative">
+              <AnimalAvatar animal={animal} size="md" />
+              {reports ? (
+                <span
+                  className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-background"
+                  aria-hidden
+                />
+              ) : null}
+            </span>
             <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
               {displayName}
             </span>
@@ -63,6 +79,14 @@ export function UserMenu({ displayName, email, roleLabel, initials, showAdmin }:
               <Link href="/admin">
                 <ShieldCheck aria-hidden />
                 Admin &amp; moderation
+                {reports ? (
+                  <span
+                    className="ml-auto rounded-full bg-destructive/10 px-1.5 text-xs font-medium text-destructive tabular-nums"
+                    aria-label={reportsLabel}
+                  >
+                    {reports}
+                  </span>
+                ) : null}
               </Link>
             </DropdownMenuItem>
           ) : null}

@@ -1,10 +1,11 @@
 /** Paths that require a signed-in student. Checked optimistically by the proxy. */
 export const PROTECTED_PATH_PREFIXES = [
   "/dashboard",
-  "/notes",
-  "/qa",
   "/courses",
+  "/contributors",
+  "/people",
   "/questions",
+  "/search",
   "/profile",
   "/admin",
 ] as const;

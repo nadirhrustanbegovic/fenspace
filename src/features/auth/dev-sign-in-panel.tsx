@@ -10,6 +10,27 @@ export async function DevSignInPanel() {
   if (!dev) return null;
   const accounts = await dev.listDemoAccounts();
 
+  // With a real database there are no fictional demo accounts: sign in by emailed link.
+  if (accounts.length === 0) {
+    return (
+      <section
+        aria-labelledby="dev-sign-in-title"
+        className="rounded-xl border border-dashed border-warning/50 bg-warning-soft p-4 text-warning-foreground"
+      >
+        <h2 id="dev-sign-in-title" className="text-sm font-semibold">
+          Development sign-in
+        </h2>
+        <p className="mt-1 text-xs">
+          Emails aren&apos;t really sent in development. Request a link, then open it from the{" "}
+          <Link href="/dev/mailbox" className="font-medium underline underline-offset-2">
+            dev mailbox
+          </Link>
+          .
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="dev-sign-in-title"

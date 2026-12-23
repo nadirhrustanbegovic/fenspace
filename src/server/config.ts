@@ -1,5 +1,5 @@
 import "server-only";
-import { loadConfig, type AppConfig } from "./load-config";
+import { loadConfig, loadDatabaseUrl, type AppConfig } from "./load-config";
 
 export type { AppConfig } from "./load-config";
 
@@ -12,4 +12,9 @@ let cached: AppConfig | undefined;
 export function getConfig(): AppConfig {
   cached ??= loadConfig(process.env);
   return cached;
+}
+
+/** The MySQL connection URL. Secret: only the composition root may read it. */
+export function getDatabaseUrl(): string {
+  return loadDatabaseUrl(process.env);
 }

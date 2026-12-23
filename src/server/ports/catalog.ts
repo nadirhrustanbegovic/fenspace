@@ -3,6 +3,7 @@ import type {
   Course,
   CourseOffering,
   CourseOverview,
+  CourseOverviewSection,
   CourseWeek,
   Faculty,
   Instructor,
@@ -16,7 +17,7 @@ export interface CourseQuery {
 }
 
 /**
- * Read access to the course catalog. The existing university database is expected to
+ * Access to the course catalog. The existing university database is expected to
  * own this data; the adapter maps it onto these contracts without copying records.
  */
 export interface CatalogRepository {
@@ -40,4 +41,24 @@ export interface CatalogRepository {
    * Probably app-owned rather than in the university database; decided at discovery.
    */
   getCourseOverview(offeringId: string): Promise<CourseOverview | null>;
+
+  // Admin writes (D-41): FENSpace's own catalog data only. Reads reflect them right away.
+
+  /** Every instructor, sorted by name. */
+  listAllInstructors(): Promise<Instructor[]>;
+  updatePeriod(
+    id: string,
+    changes: { startsOn: string; endsOn: string; weekCount: number },
+  ): Promise<AcademicPeriod | null>;
+  createOffering(input: {
+    courseId: string;
+    periodId: string;
+    instructorId: string | null;
+  }): Promise<CourseOffering>;
+  setOfferingInstructor(id: string, instructorId: string | null): Promise<CourseOffering | null>;
+  saveCourseOverview(
+    offeringId: string,
+    sections: CourseOverviewSection[],
+    at: Date,
+  ): Promise<CourseOverview>;
 }

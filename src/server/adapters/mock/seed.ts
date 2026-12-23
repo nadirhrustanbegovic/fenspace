@@ -8,7 +8,9 @@ import type {
   Program,
   Term,
 } from "@/domain/catalog";
+import { createHash } from "node:crypto";
 import type { Account, Role } from "@/domain/identity";
+import type { AuditEntry, Report } from "@/domain/moderation";
 import type { Note } from "@/domain/notes";
 import type { CourseOverview } from "@/domain/catalog";
 import type { Answer, Question, Reply } from "@/domain/qa";
@@ -43,6 +45,9 @@ export interface MockSeed {
   answers: Answer[];
   replies: Reply[];
   ratings: DifficultyRating[];
+  follows: { userId: string; courseId: string; createdAt: Date }[];
+  reports: Report[];
+  audit: AuditEntry[];
 }
 
 export interface SeedVote {
@@ -100,6 +105,7 @@ const PERIODS: AcademicPeriod[] = [
     label: "Fall 2025/26",
     startsOn: "2025-10-01",
     endsOn: "2026-01-31",
+    weekCount: 15,
   },
   {
     id: "per_2025_26_spring",
@@ -108,6 +114,7 @@ const PERIODS: AcademicPeriod[] = [
     label: "Spring 2025/26",
     startsOn: "2026-02-16",
     endsOn: "2026-06-30",
+    weekCount: 14,
   },
   {
     id: "per_2026_27_fall",
@@ -116,6 +123,7 @@ const PERIODS: AcademicPeriod[] = [
     label: "Fall 2026/27",
     startsOn: "2026-10-01",
     endsOn: "2027-01-31",
+    weekCount: 15,
   },
 ];
 
@@ -276,6 +284,11 @@ const WEEKS: CourseWeek[] = OFFERINGS.flatMap((item) => {
 
 const SEEDED_AT = new Date("2026-09-15T08:00:00.000Z");
 
+/** Stable, random-looking public profile IDs for the fictional accounts. */
+function seedPublicId(id: string): string {
+  return createHash("sha256").update(`fenspace-mock-profile:${id}`).digest("hex").slice(0, 16);
+}
+
 function demoAccount(
   key: string,
   displayName: string,
@@ -285,6 +298,7 @@ function demoAccount(
 ): Account {
   return {
     id: `${DEMO_ACCOUNT_ID_PREFIX}${key}`,
+    publicId: seedPublicId(`${DEMO_ACCOUNT_ID_PREFIX}${key}`),
     email: `demo.${key}@${DEMO_EMAIL_DOMAIN}`,
     displayName,
     programId,
@@ -315,6 +329,7 @@ const SAMPLE_ACCOUNTS: Account[] = [
   ["08", "Adi Example", "prg_gbe", 3],
 ].map(([key, displayName, programId, yearOfStudy]) => ({
   id: `usr_sample_${key}`,
+  publicId: seedPublicId(`usr_sample_${key}`),
   email: `sample.${key}@${DEMO_EMAIL_DOMAIN}`,
   displayName: String(displayName),
   programId: String(programId),
@@ -587,12 +602,113 @@ export function buildSeed(): MockSeed {
   });
 }
 
+/** Courses the demo accounts follow, so Home isn't empty in development. */
+const FOLLOWS: [string, string[]][] = [
+  ["usr_demo_student", ["crs_csx101", "crs_mtx101", "crs_phx101", "crs_eex201"]],
+  ["usr_demo_business", ["crs_mtx101"]],
+  ["usr_demo_moderator", ["crs_csx101", "crs_csx305"]],
+  ["usr_demo_admin", ["crs_eex201"]],
+];
+
+/**
+ * One note a moderator hid (with its audit entry) and two open reports, so the moderation
+ * queue has something to show in development.
+ */
+function seedModeration(): {
+  note: Note;
+  file: SeedFile;
+  reports: Report[];
+  audit: AuditEntry[];
+} {
+  const hiddenAt = new Date("2026-11-20T09:00:00.000Z");
+  const title = "Lab 3 solutions (all tasks)";
+  const bytes = createSamplePdf(title, ["Fictional sample note for FENSpace development."]);
+  const key = "notes/note_c101_w6_hidden.pdf";
+  return {
+    note: {
+      id: "note_c101_w6_hidden",
+      courseId: "crs_csx101",
+      offeringId: "off_csx101_2026_27_fall",
+      weekId: "off_csx101_2026_27_fall_w06",
+      authorId: "usr_sample_06",
+      title,
+      description: "Complete answers for the graded lab.",
+      file: {
+        storageKey: key,
+        fileName: "Lab 3 solutions.pdf",
+        contentType: "application/pdf",
+        sizeBytes: bytes.length,
+      },
+      visibility: "hidden",
+      createdAt: new Date("2026-11-19T18:00:00.000Z"),
+      updatedAt: hiddenAt,
+    },
+    file: { key, bytes, contentType: "application/pdf" },
+    reports: [
+      {
+        id: "rep_seed_note_hidden",
+        targetType: "note",
+        targetId: "note_c101_w6_hidden",
+        reporterId: "usr_sample_01",
+        reason: "copyright",
+        details: "These are the answers to a graded lab.",
+        status: "resolved",
+        createdAt: new Date("2026-11-19T20:00:00.000Z"),
+        resolvedAt: hiddenAt,
+        resolvedById: "usr_demo_moderator",
+      },
+      {
+        id: "rep_seed_answer",
+        targetType: "answer",
+        targetId: "a_c101_midterm_3",
+        reporterId: "usr_sample_04",
+        reason: "inaccurate",
+        details: "The midterm format changed this semester.",
+        status: "open",
+        createdAt: new Date("2026-11-26T10:00:00.000Z"),
+        resolvedAt: null,
+        resolvedById: null,
+      },
+      {
+        id: "rep_seed_reply",
+        targetType: "reply",
+        targetId: "r_c101_python_2_2",
+        reporterId: "usr_sample_07",
+        reason: "other",
+        details: null,
+        status: "open",
+        createdAt: new Date("2026-11-27T16:30:00.000Z"),
+        resolvedAt: null,
+        resolvedById: null,
+      },
+    ],
+    audit: [
+      {
+        id: "aud_seed_1",
+        actorId: "usr_demo_moderator",
+        action: "content.hide",
+        targetType: "note",
+        targetId: "note_c101_w6_hidden",
+        reason: "Full solutions to a graded lab (academic integrity).",
+        details: { reports: 1 },
+        createdAt: hiddenAt,
+      },
+    ],
+  };
+}
+
 function seedContent() {
   const notes = buildNotes();
   const qa = buildQaSeed();
+  const moderation = seedModeration();
   return {
-    notes: notes.notes,
-    files: notes.files,
+    notes: [...notes.notes, moderation.note],
+    files: [...notes.files, moderation.file],
+    follows: FOLLOWS.flatMap(([userId, courseIds]) =>
+      courseIds.map((courseId) => ({ userId, courseId, createdAt: SEEDED_AT })),
+    ),
+    reports: moderation.reports,
+    audit: moderation.audit,
     votes: [...notes.votes, ...qa.votes],
     overviews: qa.overviews,
     questions: qa.questions,

@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarAnimalFor, type AvatarAnimal } from "@/domain/avatars";
 import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import type { CourseWeek } from "@/domain/catalog";
@@ -21,6 +22,7 @@ import type {
   CatalogRepository,
   FileStorage,
   NoteRepository,
+  ReportRepository,
   VoteRepository,
 } from "@/server/ports";
 import type { RateLimiter } from "@/server/rate-limit";
@@ -31,6 +33,10 @@ export interface NoteView {
   title: string;
   description: string | null;
   authorName: string;
+  /** Null when the author's account no longer exists. */
+  authorAnimal: AvatarAnimal | null;
+  /** Public profile ID; null for deleted or suspended accounts. */
+  authorProfileId: string | null;
   createdAt: Date;
   fileName: string;
   sizeBytes: number;
@@ -38,6 +44,10 @@ export interface NoteView {
   viewerHasVoted: boolean;
   isOwn: boolean;
   canVote: boolean;
+  /** Students can report other people's notes; moderators hide them instead. */
+  canReport: boolean;
+  viewerReported: boolean;
+  canModerate: boolean;
   previewUrl: string;
   downloadUrl: string;
 }
@@ -78,6 +88,7 @@ export interface NotesServiceDeps {
   accounts: AccountRepository;
   catalog: CatalogRepository;
   storage: FileStorage;
+  reports: ReportRepository;
   clock: Clock;
   uploadLimiter: RateLimiter;
 }
@@ -259,13 +270,19 @@ export class NotesService {
     return ok(await this.locate(note));
   }
 
-  /** The file of a visible note, for a signed-in viewer. */
+  /**
+   * The file of a visible note, for a signed-in viewer. Moderators can also open notes they
+   * hid, to review them; removed notes have no file any more.
+   */
   async getFile(
-    _viewer: Viewer,
+    viewer: Viewer,
     noteId: string,
   ): Promise<{ bytes: Uint8Array; fileName: string; contentType: string } | null> {
     const note = await this.deps.notes.getById(noteId);
-    if (!note || note.visibility !== "visible") return null;
+    const allowed =
+      note?.visibility === "visible" ||
+      (note?.visibility === "hidden" && can(viewer.role, "moderation:review"));
+    if (!note || !allowed) return null;
     const object = await this.deps.storage.get(note.file.storageKey);
     if (!object) return null;
     return {
@@ -291,13 +308,21 @@ export class NotesService {
 
   private async toViews(viewer: Viewer, notes: Note[]): Promise<NoteView[]> {
     const ids = notes.map((note) => note.id);
-    const [counts, voted, authors] = await Promise.all([
+    const [counts, voted, reported, authors] = await Promise.all([
       this.deps.votes.countVotes("note", ids),
       this.deps.votes.listVotedTargets("note", viewer.id, ids),
+      this.deps.reports.listReportedTargets(viewer.id, "note", ids),
       this.deps.accounts.listByIds([...new Set(notes.map((note) => note.authorId))]),
     ]);
     const authorNames = new Map(authors.map((author) => [author.id, author.displayName]));
+    const profileIds = new Map(
+      authors
+        .filter((author) => author.status === "active")
+        .map((author) => [author.id, author.publicId]),
+    );
     const viewerCanVote = can(viewer.role, "content:vote");
+    const canModerate = can(viewer.role, "moderation:act");
+    const canReport = can(viewer.role, "content:report") && !canModerate;
 
     return notes.map((note) => {
       const isOwn = note.authorId === viewer.id;
@@ -306,6 +331,8 @@ export class NotesService {
         title: note.title,
         description: note.description,
         authorName: authorNames.get(note.authorId) ?? "Former student",
+        authorAnimal: authorNames.has(note.authorId) ? avatarAnimalFor(note.authorId) : null,
+        authorProfileId: profileIds.get(note.authorId) ?? null,
         createdAt: note.createdAt,
         fileName: note.file.fileName,
         sizeBytes: note.file.sizeBytes,
@@ -313,6 +340,9 @@ export class NotesService {
         viewerHasVoted: voted.has(note.id),
         isOwn,
         canVote: viewerCanVote && !isOwn,
+        canReport: canReport && !isOwn,
+        viewerReported: reported.has(note.id),
+        canModerate,
         previewUrl: `/api/notes/${encodeURIComponent(note.id)}/file`,
         downloadUrl: `/api/notes/${encodeURIComponent(note.id)}/file?download=1`,
       };

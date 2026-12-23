@@ -8,12 +8,12 @@ Engineering and Natural Sciences (FENS):
 
 FENSpace is an independent student project, not an official IUS service.
 
-> **Status: milestone 3 (Course Q&A).** Sign-up and sign-in, the course directory, weekly Study
-> Notes (upload, preview, voting, editing) and Course Q&A (overview, difficulty ratings, curated
-> FAQ, discussion with answers, replies and accepted answers) work end to end on **fictional mock
-> data**. Next: profiles, following, activity, reports and moderation (milestone 4).
-> The existing university database is not connected yet (see
-> [docs/integration](docs/integration/discovery-checklist.md)).
+> **Status: milestone 4 (profiles, following, moderation, admin).** Sign-up and sign-in, the
+> course directory, weekly Study Notes, Course Q&A, Top Contributors, public profiles, course
+> following with Home activity, search, reports and moderation, and the admin tools (users and
+> roles, catalog, audit log) work end to end, either on **fictional mock data** or on the **team
+> MySQL database** (a local copy; see [docs/integration/mysql.md](docs/integration/mysql.md)).
+> Admin rights are given with `npm run admin:grant`. Next: hardening (milestone 5).
 
 ## Quick start
 
@@ -36,6 +36,19 @@ Open http://localhost:3000. Development runs in **mock mode** (defaults in `.env
 To register, use any made-up address on the student domain, e.g. `test.user@student.ius.edu.ba`.
 Then open the dev mailbox and follow the link.
 
+### Using the MySQL database
+
+With MySQL 8 and the team's dump file, put your MySQL login in `.env.local` and create a local
+copy (`fenspace_dev`) with the FENSpace changes applied:
+
+```bash
+npm run db:create-dev -- "path/to/fenspace_database.sql"
+npm run dev
+```
+
+Courses, programs, semesters and professors then come from the database, and accounts, notes,
+votes, Q&A and ratings are stored in it. Full guide: [docs/integration/mysql.md](docs/integration/mysql.md).
+
 ## Scripts
 
 | Command                       | What it does                                                                                                                      |
@@ -47,6 +60,10 @@ Then open the dev mailbox and follow the link.
 | `npm test`                    | Unit tests (Vitest)                                                                                                               |
 | `npm run test:e2e`            | End-to-end tests (Playwright): builds the app and runs it in mock mode on port 3100. First run: `npx playwright install chromium` |
 | `npm run check`               | Lint, type check and unit tests                                                                                                   |
+| `npm run test:db`             | MySQL tests on a throwaway database (`FENSPACE_TEST_DATABASE_URL`, name ending in `_test`)                                        |
+| `npm run db:create-dev`       | Creates the local copy `fenspace_dev` from the team's dump file and applies the migrations                                        |
+| `npm run db:migrate`          | Applies pending migrations from `db/migrations` (`-- --yes` for a database not ending in `_dev`/`_test`)                          |
+| `npm run db:rollback`         | Undoes the latest migration (same safety rule)                                                                                    |
 | `npm run format`              | Prettier, including Tailwind class sorting                                                                                        |
 
 ## Configuration
@@ -63,9 +80,8 @@ All settings are environment variables, documented in [`.env.example`](.env.exam
 
 - **Next.js 16** (App Router, Cache Components) with TypeScript, **Tailwind CSS 4** and
   **shadcn/ui** on Radix primitives. Zod handles validation.
-- All data access goes through **ports** (interfaces) in `src/server/ports`. Today a mock adapter
-  implements them; the real database adapter will be added after discovery, without changes to
-  the UI.
+- All data access goes through **ports** (interfaces) in `src/server/ports`, implemented by the
+  MySQL adapter (team database, `mysql2` driver) and by a mock adapter with fictional data.
 - Authorization happens on the server, in services and the data access layer, never only in
   the UI.
 
@@ -79,6 +95,7 @@ and the integration plan.
 - [Architecture](docs/architecture.md)
 - [Decision log](docs/decisions.md): decisions and open questions
 - [Database discovery checklist](docs/integration/discovery-checklist.md): for the database owners
+- [MySQL integration](docs/integration/mysql.md): setup, table usage, migrations
 - [Entity mapping](docs/integration/entity-mapping.md)
 
 ## Notes

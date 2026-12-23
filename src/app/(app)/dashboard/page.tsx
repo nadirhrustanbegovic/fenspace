@@ -1,30 +1,27 @@
-import {
-  Activity,
-  ArrowRight,
-  BookMarked,
-  MessagesSquare,
-  NotebookText,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, BookMarked, Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ComingSoon } from "@/components/feedback/coming-soon";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { firstName } from "@/domain/identity";
+import { ActivityList } from "@/features/activity/activity-list";
+import { MarkActivitySeen } from "@/features/activity/mark-seen";
+import { YourCourses } from "@/features/courses/your-courses";
+import { pluralize } from "@/lib/format";
 import { requireViewer } from "@/server/auth/session";
+import { services } from "@/server/container";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Home" };
 
 async function Greeting() {
   const viewer = await requireViewer();
   return (
     <PageHeader
       title={`Welcome, ${firstName(viewer.displayName)}`}
-      description="Find notes for this week, check what other students say about a course, or ask a question."
+      description="Your courses and what's new in them: notes, questions and answers from other students."
     />
   );
 }
@@ -38,40 +35,96 @@ function GreetingFallback() {
   );
 }
 
-function EntryCard({
-  href,
-  icon: Icon,
-  title,
-  description,
-  cta,
-}: {
-  href: "/notes" | "/qa";
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  cta: string;
-}) {
+/** The courses the student follows: the ones they're taking (D-40). */
+async function YourCoursesSection() {
+  const viewer = await requireViewer();
+  const { courses } = await services();
+  const { programId, courses: entries } = await courses.listViewerCourses(viewer);
+
+  if (entries.length === 0) {
+    return (
+      <EmptyState
+        icon={BookMarked}
+        title="Follow the courses you're taking"
+        description="They'll show up here with their notes, Q&A and activity. You can follow a course from Courses or from the course page."
+        action={
+          <Button asChild>
+            <Link href={`/courses?program=${encodeURIComponent(programId)}`}>
+              Find your courses
+            </Link>
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
-    <Link href={href} className="group rounded-xl focus-visible:outline-offset-4">
-      <Card className="h-full transition-shadow group-hover:shadow-md">
-        <CardHeader className="gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-brand-navy">
-            <Icon className="size-5" aria-hidden />
-          </span>
-          <CardTitle className="text-lg font-semibold text-brand-navy">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="mt-auto">
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
-            {cta}
-            <ArrowRight
-              className="size-4 transition-transform group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </span>
-        </CardContent>
-      </Card>
-    </Link>
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        {pluralize(entries.length, "course")} you follow ·{" "}
+        <Link
+          href="/courses"
+          className="font-medium text-primary-strong underline-offset-4 hover:underline"
+        >
+          Follow more
+        </Link>
+      </p>
+      <YourCourses courses={entries} />
+    </div>
+  );
+}
+
+function ListFallback() {
+  return (
+    <div className="flex flex-col gap-3" aria-hidden="true">
+      <Skeleton className="h-5 w-56" />
+      <Skeleton className="h-48 w-full rounded-xl" />
+    </div>
+  );
+}
+
+async function ActivitySections() {
+  const viewer = await requireViewer();
+  const { activity } = await services();
+  const home = await activity.getHomeActivity(viewer);
+
+  return (
+    <>
+      <section aria-labelledby="for-you-title" className="flex flex-col gap-3">
+        <h2 id="for-you-title" className="text-lg font-semibold text-foreground">
+          For you
+        </h2>
+        {home.forYou.length > 0 ? (
+          <ActivityList items={home.forYou} label="Activity on your posts" />
+        ) : (
+          <EmptyState
+            icon={Inbox}
+            title="Nothing for you yet"
+            description="Answers to your questions, replies to your answers and accepted answers show up here."
+          />
+        )}
+      </section>
+
+      <section aria-labelledby="recent-activity-title" className="flex flex-col gap-3">
+        <h2 id="recent-activity-title" className="text-lg font-semibold text-foreground">
+          Recent activity
+        </h2>
+        {home.recent.length > 0 ? (
+          <ActivityList items={home.recent} label="Recent activity in your courses" />
+        ) : (
+          <EmptyState
+            icon={Activity}
+            title="Nothing new yet"
+            description={
+              home.followsCourses
+                ? "New notes, questions and answers in the courses you follow will appear here."
+                : "Follow your courses to see their new notes, questions and answers here."
+            }
+          />
+        )}
+      </section>
+      <MarkActivitySeen renderedAt={home.computedAt.toISOString()} />
+    </>
   );
 }
 
@@ -82,52 +135,18 @@ export default function DashboardPage() {
         <Greeting />
       </Suspense>
 
-      <section aria-label="Start here" className="grid gap-4 sm:grid-cols-2">
-        <EntryCard
-          href="/notes"
-          icon={NotebookText}
-          title="Study Notes"
-          description="Weekly notes for your courses, with the most useful ones on top."
-          cta="Browse notes"
-        />
-        <EntryCard
-          href="/qa"
-          icon={MessagesSquare}
-          title="Course Q&A"
-          description="Course overviews, difficulty ratings, FAQs and open discussion."
-          cta="Explore courses"
-        />
+      <section aria-labelledby="your-courses-title" className="flex flex-col gap-3">
+        <h2 id="your-courses-title" className="text-lg font-semibold text-foreground">
+          Your courses
+        </h2>
+        <Suspense fallback={<ListFallback />}>
+          <YourCoursesSection />
+        </Suspense>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="followed-courses-title" className="flex flex-col gap-3">
-          <h2 id="followed-courses-title" className="text-lg font-semibold text-foreground">
-            Your courses
-          </h2>
-          <ComingSoon
-            icon={BookMarked}
-            title="You're not following any courses yet"
-            description="Follow courses to see their newest notes and questions here. You can browse any course without following it."
-            milestone="milestone 4"
-            action={
-              <Button asChild variant="outline">
-                <Link href="/courses">Browse courses</Link>
-              </Button>
-            }
-          />
-        </section>
-        <section aria-labelledby="recent-activity-title" className="flex flex-col gap-3">
-          <h2 id="recent-activity-title" className="text-lg font-semibold text-foreground">
-            Recent activity
-          </h2>
-          <ComingSoon
-            icon={Activity}
-            title="Nothing new yet"
-            description="New notes, questions and answers in the courses you follow will appear here."
-            milestone="milestone 4"
-          />
-        </section>
-      </div>
+      <Suspense fallback={<ListFallback />}>
+        <ActivitySections />
+      </Suspense>
     </div>
   );
 }

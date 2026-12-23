@@ -26,7 +26,7 @@ export function FaqCreateForm({
 
   return (
     <details className="group rounded-xl border border-dashed bg-card p-4">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary-strong">
         <Plus className="size-4 transition-transform group-open:rotate-45" aria-hidden />
         Add a FAQ question (moderators)
       </summary>

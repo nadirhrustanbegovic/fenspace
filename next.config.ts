@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The MySQL driver runs with Node's own `require` instead of being bundled.
+  serverExternalPackages: ["mysql2"],
   turbopack: {
     rules: {
       "*.css": {
@@ -26,6 +28,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // Study Notes and Course Q&A used to have their own course lists; both now live under
+  // Courses (D-38). Query strings such as ?q= are passed on automatically.
+  async redirects() {
+    return [
+      { source: "/notes", destination: "/courses", permanent: true },
+      { source: "/qa", destination: "/courses", permanent: true },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

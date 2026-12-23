@@ -20,7 +20,7 @@ function FaqItem({ item }: { item: FaqItemView }) {
       className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm"
     >
       <header className="flex flex-col gap-1">
-        <h3 id={headingId} className="text-lg font-semibold text-brand-navy">
+        <h3 id={headingId} className="text-lg font-semibold text-brand-ink">
           <Link href={questionHref(item.id)} className="underline-offset-4 hover:underline">
             {item.title}
           </Link>
@@ -45,7 +45,7 @@ function FaqItem({ item }: { item: FaqItemView }) {
 
       {others.length > 0 ? (
         <details className="group">
-          <summary className="cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline">
+          <summary className="cursor-pointer text-sm font-medium text-primary-strong underline-offset-4 hover:underline">
             Show {pluralize(others.length, "more answer")}
           </summary>
           <ol className="mt-3 flex flex-col gap-3">
@@ -61,7 +61,7 @@ function FaqItem({ item }: { item: FaqItemView }) {
       <div className="flex flex-wrap gap-4 text-sm font-medium">
         <Link
           href={answerLink}
-          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 text-primary-strong underline-offset-4 hover:underline"
         >
           <MessageCirclePlus className="size-4" aria-hidden />
           {top ? "Add another answer" : "Answer this question"}
@@ -94,7 +94,7 @@ export function FaqTab({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold text-brand-navy">Frequently asked questions</h2>
+        <h2 className="text-lg font-semibold text-brand-ink">Frequently asked questions</h2>
         <Badge variant="secondary">Curated by moderators</Badge>
       </div>
       <p className="-mt-3 text-sm text-muted-foreground">
