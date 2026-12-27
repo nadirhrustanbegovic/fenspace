@@ -9,6 +9,9 @@ node_modules/
 backend/data/*
 !backend/data/.gitkeep
 
+# Personal study notes (PDFs) kept in the repository folder for importing: never commit them
+/Notes/
+
 # Build output and test reports
 frontend/dist/
 test-results/
