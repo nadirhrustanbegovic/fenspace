@@ -1,0 +1,81 @@
+.panel {
+  margin-top: 24px;
+}
+
+.heading {
+  font-size: 20px;
+}
+
+.intro {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.overall {
+  margin-top: 16px;
+  font-size: 16px;
+}
+
+.overallLabel {
+  font-weight: 600;
+}
+
+.average {
+  font-size: 20px;
+}
+
+.rows {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.rows li {
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--border);
+}
+
+.rowTitle {
+  font-size: 16px;
+}
+
+.rowSummary {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.form {
+  margin-top: 10px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Fits next to its label and button on phones too. */
+.select {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  margin: 0 4px 8px 0;
+  padding: 6px 10px;
+  vertical-align: middle;
+}
+
+.form button {
+  margin-bottom: 8px;
+  vertical-align: middle;
+}
+
+.saved {
+  color: var(--primary-strong);
+  font-size: 14px;
+}
+
+.closed {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}

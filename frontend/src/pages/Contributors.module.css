@@ -1,0 +1,212 @@
+.bar {
+  margin: 24px 0 20px;
+}
+
+/* "This semester | All time": links styled like the other switches. */
+.periods {
+  display: inline-block;
+  margin-right: 16px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background-color: var(--muted);
+  vertical-align: middle;
+}
+
+.period {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.periodCurrent {
+  background-color: var(--card);
+  box-shadow: 0 1px 2px var(--shadow);
+  color: var(--brand-ink);
+}
+
+.scope {
+  display: inline-block;
+  margin: 8px 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.summary {
+  padding: 14px 20px;
+  color: var(--muted-foreground);
+}
+
+.summary strong {
+  color: var(--foreground);
+}
+
+.name {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.points {
+  color: var(--brand-ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pointsWord {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Three places side by side on a wide page, one above the other on a narrow one (D-44). */
+.podium {
+  margin: 16px -8px 8px;
+  padding: 0;
+  list-style-type: none;
+}
+
+.place {
+  display: inline-block;
+  vertical-align: bottom;
+  width: calc((720px - 100%) * 999);
+  min-width: 33.33%;
+  max-width: 100%;
+  padding: 8px;
+}
+
+.placeCard {
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.first {
+  border: 2px solid var(--primary);
+  padding-bottom: 28px;
+}
+
+.viewer {
+  background-color: var(--accent);
+}
+
+.rankBadge {
+  display: inline-block;
+  min-width: 36px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.rankBadge img {
+  vertical-align: -3px;
+}
+
+.rankFirst {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.placeName {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.program {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.breakdown {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+/* Rank, avatar and points are positioned; the name and details fill the middle. */
+.row {
+  position: relative;
+  min-height: 72px;
+  padding: 14px 112px 14px 108px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.rank {
+  position: absolute;
+  top: 24px;
+  left: 16px;
+  width: 32px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  text-align: right;
+}
+
+.rowAvatar {
+  position: absolute;
+  top: 16px;
+  left: 56px;
+}
+
+.rowName {
+  font-weight: 500;
+}
+
+.rowDetails {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.rowPoints {
+  position: absolute;
+  top: 22px;
+  right: 20px;
+  text-align: right;
+}
+
+.help {
+  margin-top: 24px;
+  padding: 14px 20px;
+}
+
+.help summary {
+  color: var(--primary-strong);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.helpTable {
+  width: 100%;
+  max-width: 380px;
+  margin: 12px 0;
+  border-collapse: collapse;
+}
+
+.helpTable td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.helpPoints {
+  text-align: right;
+  font-weight: 500;
+}

@@ -1,0 +1,16 @@
+.wrapper {
+  display: inline-block;
+}
+
+.following {
+  border-color: var(--primary-strong);
+  background-color: var(--accent);
+  color: var(--primary-strong);
+}
+
+.error {
+  display: block;
+  margin-top: 4px;
+  color: var(--destructive);
+  font-size: 13px;
+}

@@ -1,0 +1,23 @@
+.page {
+  max-width: 672px;
+  margin: 0 auto;
+}
+
+.breadcrumb {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.breadcrumb a {
+  color: var(--muted-foreground);
+}
+
+.form {
+  margin-top: 24px;
+}
+
+.guidelines {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}

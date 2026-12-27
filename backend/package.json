@@ -1,0 +1,36 @@
+{
+  "name": "fenspace-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "dev": "nodemon --watch src --ext ts --exec \"node --env-file-if-exists=.env src/server.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "db:create-dev": "node --env-file-if-exists=../.env.local scripts/mysql/create-dev-copy.mjs",
+    "db:migrate": "node --env-file-if-exists=../.env.local scripts/mysql/migrate.mjs",
+    "db:rollback": "node --env-file-if-exists=../.env.local scripts/mysql/rollback.mjs",
+    "db:copy": "node --env-file-if-exists=../.env.local scripts/copy-from-mysql.ts",
+    "admin:grant": "node --env-file-if-exists=.env scripts/grant-role.ts",
+    "syllabi:fetch": "node --env-file-if-exists=.env scripts/syllabi/fetch.ts",
+    "syllabi:import": "node --env-file-if-exists=.env scripts/syllabi/import.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "mysql2": "3.24.6",
+    "nodemon": "3.1.14",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

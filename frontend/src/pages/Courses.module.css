@@ -1,0 +1,64 @@
+.filters {
+  margin-top: 24px;
+  padding: 20px 20px 0;
+}
+
+/* Two fields side by side on a wide card, one above the other on a narrow one (D-44). */
+.fieldRow {
+  margin: 0 -8px;
+}
+
+.field {
+  display: inline-block;
+  vertical-align: top;
+  width: calc((640px - 100%) * 999);
+  min-width: 50%;
+  max-width: 100%;
+  padding: 0 8px;
+}
+
+.count {
+  margin: 20px 0 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+/* Cards in a row get the same height; the buttons sit at the bottom. */
+.course {
+  position: relative;
+  min-height: 196px;
+  padding: 20px 20px 64px;
+}
+
+/* The Follow button sits in the top right corner, on the line of the course code. */
+.follow {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+.code {
+  min-height: 34px;
+  padding-right: 130px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.title {
+  margin-top: 0;
+  font-size: 17px;
+  overflow: hidden;
+}
+
+.summary {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.links {
+  position: absolute;
+  left: 20px;
+  bottom: 12px;
+}

@@ -1,0 +1,48 @@
+.note {
+  padding: 20px;
+}
+
+.badges {
+  margin-bottom: 8px;
+}
+
+.badges .badge {
+  margin-right: 6px;
+}
+
+/* Long words without spaces scroll instead of widening the page. */
+.title {
+  font-size: 17px;
+  overflow: auto;
+}
+
+.description {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  overflow: auto;
+}
+
+.description + p,
+.title + p {
+  margin-top: 6px;
+}
+
+.actions {
+  margin-top: 12px;
+  margin-bottom: -8px;
+}
+
+.actions img {
+  vertical-align: -3px;
+}
+
+.editForm {
+  margin-bottom: 8px;
+}
+
+/* Links from Home, profiles and search move focus here (focusLinkedPost). */
+.note:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

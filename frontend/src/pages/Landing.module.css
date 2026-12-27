@@ -1,0 +1,263 @@
+/* ---------- Hero ---------- */
+
+.hero {
+  border-bottom: 1px solid var(--border);
+  background-color: var(--card);
+  padding: 64px 0 80px;
+}
+
+.heroText {
+  max-width: 600px;
+  vertical-align: middle;
+  margin-bottom: 40px;
+}
+
+/* One size for every screen width (no media queries, D-44). */
+.heroText h1 {
+  margin-top: 24px;
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin-top: 24px;
+  max-width: 560px;
+  color: var(--muted-foreground);
+  font-size: 18px;
+}
+
+.heroActions {
+  margin-top: 24px;
+}
+
+.heroActions > * {
+  margin: 0 12px 12px 0;
+}
+
+.eligibility {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.heroPreview {
+  max-width: 520px;
+  vertical-align: middle;
+  margin-bottom: 40px;
+}
+
+/* Decorative picture of the weekly notes view. */
+.previewFrame {
+  padding: 16px;
+  border-radius: 24px;
+  background-color: var(--accent);
+}
+
+.previewCard {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--card);
+  box-shadow: 0 10px 24px var(--shadow);
+}
+
+.previewHeading {
+  position: relative;
+  padding-right: 88px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.previewHeading strong {
+  color: var(--brand-ink);
+}
+
+.previewSemester {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.previewWeek {
+  position: relative;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--background);
+}
+
+.previewWeekLabel {
+  padding-right: 64px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.votes {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.votes img {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+
+.previewTitle {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.previewMeta {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  padding: 64px 0;
+}
+
+.sectionBand {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+.section h2 {
+  font-size: 28px;
+}
+
+.sectionIntro {
+  max-width: 640px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+}
+
+.cards {
+  margin-top: 40px;
+}
+
+.featureColumn {
+  max-width: 572px;
+  margin-bottom: 24px;
+}
+
+.featureCard {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--card);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+.iconTile {
+  display: inline-block;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--accent);
+  line-height: 0;
+}
+
+.featureCard h3 {
+  margin-top: 16px;
+  font-size: 18px;
+}
+
+.featureCard p {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+}
+
+.points {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style-type: none;
+  font-size: 14px;
+}
+
+.points li {
+  position: relative;
+  margin-top: 8px;
+  padding-left: 24px;
+}
+
+.points img {
+  position: absolute;
+  left: 0;
+  top: 2px;
+}
+
+.principleColumn {
+  max-width: 380px;
+  margin-bottom: 32px;
+}
+
+.principleColumn h3 {
+  margin-top: 12px;
+  color: var(--foreground);
+  font-size: 16px;
+}
+
+.principleColumn p {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+/* Only margin-top: the row's negative side margins must stay. */
+.principles {
+  margin-top: 40px;
+  margin-bottom: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+/* ---------- Who can join ---------- */
+
+.join {
+  padding: 40px;
+  border-radius: 16px;
+  background-color: #22301a;
+  color: #ffffff;
+}
+
+.join h2 {
+  color: #ffffff;
+  font-size: 24px;
+}
+
+.join p {
+  max-width: 640px;
+  margin: 8px 0 24px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="dark"] .join {
+  border: 1px solid var(--border);
+  background-color: var(--accent);
+  color: var(--foreground);
+}
+
+[data-theme="dark"] .join h2 {
+  color: var(--foreground);
+}
+
+[data-theme="dark"] .join p {
+  color: var(--muted-foreground);
+}

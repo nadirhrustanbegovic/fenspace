@@ -1,0 +1,55 @@
+.page {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 24px var(--gutter) 64px;
+}
+
+.heading {
+  position: relative;
+  margin-bottom: 8px;
+  padding-right: 110px;
+}
+
+.heading h1 {
+  font-size: 28px;
+}
+
+.heading button {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.empty {
+  margin-top: 24px;
+}
+
+.list {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.list li {
+  margin-bottom: 16px;
+}
+
+.subject {
+  font-size: 18px;
+}
+
+.meta {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  /* A long address can't wrap: it scrolls inside the line, like the email body below. */
+  overflow: auto;
+}
+
+.body {
+  margin: 16px 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  /* <pre> keeps the email's line breaks; long lines scroll inside the box. */
+  overflow: auto;
+}

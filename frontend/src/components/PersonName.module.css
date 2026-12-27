@@ -1,0 +1,17 @@
+.person {
+  color: var(--foreground);
+}
+
+.avatar {
+  margin: -2px 5px 0 0;
+}
+
+.link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

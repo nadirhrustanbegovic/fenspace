@@ -1,0 +1,82 @@
+.entry {
+  padding: 20px;
+}
+
+.title {
+  font-size: 18px;
+  overflow: auto;
+}
+
+.title a {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.title a:hover {
+  text-decoration: underline;
+}
+
+.details {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  overflow: auto;
+}
+
+.asked {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.answer {
+  margin-top: 16px;
+  padding: 14px 16px 6px;
+  border-radius: var(--radius);
+  background-color: var(--muted);
+}
+
+.badges {
+  margin-bottom: 6px;
+}
+
+.badges .badge {
+  margin-right: 6px;
+}
+
+.body {
+  overflow: auto;
+}
+
+.actions {
+  margin-top: 10px;
+}
+
+.actions img {
+  vertical-align: -3px;
+}
+
+.replies {
+  font-size: 14px;
+}
+
+.empty {
+  margin-top: 14px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.footer {
+  margin-top: 14px;
+  margin-bottom: -8px;
+}
+
+.footer img {
+  vertical-align: -3px;
+}
+
+.locked {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}

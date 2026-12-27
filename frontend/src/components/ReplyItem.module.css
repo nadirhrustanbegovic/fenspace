@@ -1,0 +1,17 @@
+.reply {
+  padding: 12px 0 4px 16px;
+  border-left: 3px solid var(--border);
+}
+
+.body {
+  font-size: 15px;
+  overflow: auto;
+}
+
+.actions {
+  margin-top: 8px;
+}
+
+.actions img {
+  vertical-align: -3px;
+}

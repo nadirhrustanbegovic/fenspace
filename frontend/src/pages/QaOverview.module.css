@@ -1,0 +1,33 @@
+.heading {
+  font-size: 20px;
+}
+
+.instructors {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.syllabus {
+  margin: 16px 0 0;
+  padding-left: 42px;
+  position: relative;
+  font-size: 14px;
+}
+
+.syllabusIcon {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.updated {
+  margin-top: 20px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.none {
+  margin-top: 20px;
+  color: var(--muted-foreground);
+}

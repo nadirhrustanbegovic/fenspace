@@ -1,0 +1,46 @@
+.breadcrumb ol {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style-type: none;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.breadcrumb li {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.breadcrumb a {
+  color: var(--muted-foreground);
+}
+
+.course {
+  margin-bottom: 16px;
+  color: var(--primary-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.heading {
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+.lockIcon {
+  vertical-align: -4px;
+}
+
+.none {
+  color: var(--muted-foreground);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.list li {
+  margin-bottom: 12px;
+}

@@ -1,0 +1,19 @@
+.nav {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.nav > * {
+  margin: 0 6px 8px;
+  vertical-align: middle;
+}
+
+.nav img {
+  vertical-align: -3px;
+}
+
+.position {
+  display: inline-block;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}

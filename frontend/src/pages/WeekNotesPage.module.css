@@ -1,0 +1,37 @@
+.back {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.back img {
+  vertical-align: -3px;
+}
+
+.heading {
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.count {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.tools {
+  margin: 16px 0 12px;
+}
+
+.tools img {
+  vertical-align: -3px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.list li {
+  margin-bottom: 12px;
+}

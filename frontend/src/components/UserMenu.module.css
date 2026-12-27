@@ -1,0 +1,91 @@
+.menu {
+  position: relative;
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.trigger {
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.trigger:hover .avatar {
+  border-color: var(--primary-strong);
+}
+
+/* The student's animal avatar (D-39), with a ring on hover. */
+.avatar {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  z-index: 30;
+  width: 256px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--card);
+  box-shadow: 0 10px 24px var(--shadow);
+}
+
+.who {
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.who strong {
+  display: block;
+  color: var(--foreground);
+}
+
+.who span {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.item:hover,
+.item:focus-visible {
+  background-color: var(--muted);
+}
+
+.error {
+  padding: 8px;
+  color: var(--destructive);
+  font-size: 13px;
+}

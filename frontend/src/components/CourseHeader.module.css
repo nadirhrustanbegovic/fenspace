@@ -1,0 +1,140 @@
+.header {
+  margin-bottom: 32px;
+}
+
+.breadcrumb ol {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style-type: none;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.breadcrumb li {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.breadcrumb a {
+  color: var(--muted-foreground);
+}
+
+.breadcrumb li[aria-current="page"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.code {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.title {
+  margin-top: 2px;
+  font-size: 30px;
+}
+
+.meta {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.actions {
+  margin-top: 16px;
+}
+
+.sections {
+  margin-top: 20px;
+}
+
+/* Two tabs in a light box, the current one raised. */
+.tabs {
+  display: inline-block;
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--radius);
+  background-color: var(--muted);
+  list-style-type: none;
+}
+
+.tabs li {
+  display: inline-block;
+}
+
+.tab {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--foreground);
+}
+
+.tabCurrent {
+  background-color: var(--card);
+  box-shadow: 0 1px 2px var(--shadow);
+  color: var(--brand-ink);
+}
+
+.semesters ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.semesters li {
+  display: inline-block;
+  margin: 0 8px 8px 0;
+}
+
+.pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pill:hover {
+  border-color: var(--primary-strong);
+  color: var(--foreground);
+}
+
+.pillCurrent {
+  border-color: var(--primary-strong);
+  background-color: var(--accent);
+  color: var(--brand-ink);
+}
+
+.pillNote {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Icon in the top-left corner, text beside it. */
+.notice {
+  position: relative;
+  margin-top: 16px;
+  margin-bottom: 0;
+  padding-left: 44px;
+}
+
+.notice p + p {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+
+.noticeIcon {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+}

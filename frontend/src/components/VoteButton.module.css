@@ -1,0 +1,28 @@
+.wrapper {
+  display: inline-block;
+}
+
+.count {
+  display: inline-block;
+  padding: 4px 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.count img,
+.wrapper img {
+  vertical-align: -3px;
+}
+
+.voted {
+  border-color: var(--primary-strong);
+  background-color: var(--accent);
+  color: var(--primary-strong);
+}
+
+.error {
+  margin-left: 8px;
+  color: var(--destructive);
+  font-size: 13px;
+}

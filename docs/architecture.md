@@ -1,435 +1,388 @@
 # FENSpace architecture
 
-**Status:** Milestone 4 (profiles, following, activity, search, moderation, admin) complete; team MySQL database connected (local copy) · **Last updated:** 2026-12-22
-**Product brief:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · **Decision log:** [decisions.md](decisions.md)
+**Status:** Milestones 1 to 4 rebuilt with the course technologies (D-42 to D-52); hardening is
+next · **Last updated:** 2026-12-27
+**Product brief:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · **Decision log:**
+[decisions.md](decisions.md) · **API routes:** [api.md](api.md) · **Allowed technologies:**
+[course-technologies.md](course-technologies.md)
 
-FENSpace is a single Next.js application (App Router, TypeScript, Tailwind CSS) that renders the
-UI and runs all trusted server logic. Data access goes through interfaces ("ports"), so data sources
-can change without touching the UI or the business rules. The team's MySQL database is connected
-through the `mysql` adapter ([integration/mysql.md](integration/mysql.md)); a clearly labeled mock
-adapter still serves fictional data from memory for development and end-to-end tests.
+FENSpace has two parts, each in its own folder with its own `package.json`:
 
-## 1. Request flow
+- **`frontend/`**: a React app built with Vite. It holds the pages, components and CSS, and it
+  talks to the backend only with `fetch()`.
+- **`backend/`**: an Express app that serves a JSON API under `/api` and stores everything in
+  one SQLite file.
 
-```
-Browser ──────────────────────────────────────────────────────────────────────────────
-  Server-rendered pages · forms that post to Server Actions · no database or secrets
-        │
-        ▼
-Next.js server (Node.js, self-hosted) ─────────────────────────────────────────────────
-  src/proxy.ts                   optimistic checks: session cookie present? hide /dev tools
-  src/app/**                     routes: thin pages that compose features and components
-  src/features/*/actions.ts      Server Actions: validate input, call services, set cookies
-  src/server/auth/session.ts     DAL: getViewer() / requireViewer() for the current user
-  src/server/container.ts        services(): the single request-time entry point
-  src/server/services/**         business rules + authorization
-  src/server/ports/**            interfaces every data source implements
-        │
-        ▼
-  src/server/adapters/mysql/**   team MySQL database (FENSPACE_DATA_ADAPTER=mysql)
-  src/server/adapters/local/**   uploaded files in a private folder on disk
-  src/server/adapters/mock/**    fictional in-memory data; development sign-in and dev mailbox
-```
+Both use only what [course-technologies.md](course-technologies.md) marks Taught or Shown. Where
+the course has gaps, the smallest step beyond it is taken and recorded in the decision log
+(D-44). Section 9 lists the rules that follow from this.
 
-## 2. Layers and boundaries
-
-| Layer       | Folder                                  | Responsibility                                                                     | May depend on                           |
-| ----------- | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------- |
-| Domain      | `src/domain`                            | Entity types, validation schemas, pure rules (eligibility, permissions, redirects) | `zod` only                              |
-| Ports       | `src/server/ports`                      | Interfaces for accounts, catalog, auth gateway, mailer, dev tools                  | Domain                                  |
-| Adapters    | `src/server/adapters/*`                 | Implement ports for one data source                                                | Ports, domain                           |
-| Services    | `src/server/services`                   | Use cases and authorization; never talk to a database directly                     | Ports, domain                           |
-| Composition | `src/server/compose.ts`, `container.ts` | Choose and wire adapters from configuration                                        | Everything server-side                  |
-| Features    | `src/features/*`                        | Feature UI and Server Actions                                                      | Services (via `services()`), components |
-| Components  | `src/components`                        | Shared UI; `ui/` holds the shadcn/ui primitives                                    | Domain types                            |
-| Routes      | `src/app`                               | Pages and layouts                                                                  | Features, components, DAL               |
-
-Boundaries are enforced, not just documented:
-
-- ESLint blocks imports of `@/server/adapters` from UI code, and keeps `src/domain` free of
-  Next.js, React and server imports (`eslint.config.mjs`).
-- Server modules import `server-only`, so bundling one into browser code fails the build.
-- `compose.ts` is the only file that knows which adapters exist.
-
-## 3. Rendering model (Cache Components)
-
-Next.js 16 runs with Cache Components and Partial Prefetching enabled. Each route has a static
-shell (layout, navigation, headings, skeletons) that is served instantly, and personal or
-data-driven parts stream in at request time.
-
-Rules for contributors:
-
-1. **Anything that reads the session, cookies, search params or data goes inside `<Suspense>`**
-   with a meaningful fallback. Reading them outside a boundary is a build error.
-2. **Always `await services()`** (from `@/server/container`) before using a service. It calls
-   `io()`, which stops prerendering, so configuration and data are read per request and never
-   baked into the static shell. This also makes the instant in-memory mock behave like real I/O.
-3. **Never read `process.env` in render code**; use `services().config`.
-4. **Check authorization where data is read or changed.** Layouts don't re-render on client
-   navigation, so a layout check alone is not a security boundary. Every protected page section,
-   Server Action and Route Handler calls `requireViewer()` (and `can()` for permissions).
-5. **Static shells must not contain personal data.** They hold only chrome that is identical for
-   every visitor.
-
-**Themes (D-37).** The light/dark choice never reaches the server, so it can't break the static
-shell. An inline script in the root layout's `<head>` (`ThemeScript`, built from `THEME_SCRIPT` in
-`src/components/theme/theme.ts`) sets `<html data-theme="light|dark">` before first paint;
-`ThemeSync` re-applies it after React's development remount and follows other tabs and the
-system setting. Colors come only from the CSS variables in `globals.css` (`:root` and
-`[data-theme="dark"]`); use the semantic utilities (`bg-primary`, `text-primary-strong`,
-`text-brand-ink`, …) and `dark:` variants instead of fixed colors such as `text-white`.
-Anything that differs per theme without CSS (like the logo) renders both versions and hides one
-with `dark:hidden` / `hidden dark:block`.
-
-## 4. Authentication, sessions and roles
-
-**Eligibility.** Only addresses on the exact domain `student.ius.edu.ba` may register (configured
-via `FENSPACE_ALLOWED_EMAIL_DOMAINS`; no subdomains). Addresses with a `+tag` are rejected,
-because they deliver to the same mailbox and would allow several accounts (and votes) per person.
-Students from every IUS faculty may join. Eligibility is checked on the server.
-
-**Registration** (passwordless):
+## 1. How it fits together
 
 ```
-/register form ──► AuthService.register()
-  validate (domain, program, guidelines) ─ rate limit (5 links / address / 15 min)
-  address already has an account? ── yes ─► email "Sign in to FENSpace" link
-                                  └─ no ──► email "Confirm your account" link
-                                            (profile details travel inside the link record)
-user opens link ─► /verify shows "Continue" ─► POST confirmSignInAction
-  redeem link exactly once ─► create account (first time only) ─► session cookie ─► /dashboard
+Browser: React pages (frontend/, Vite, React Router)
+   │  fetch("/api/...")  JSON
+   ▼
+Vite dev server :5173  ──proxy /api──▶  Express API :3001 (backend/)
+                                          middleware.ts   logging, origin check, who is signed in,
+                                                          permission checks, 404, errors
+                                          routes/*.ts     check input, call the database, respond
+                                          database.ts     SQLite file backend/data/fenspace.db
+                                          data/uploads/   uploaded PDFs (private, never served as is)
+```
+
+The browser only ever talks to one origin. Vite forwards `/api` to the backend, so no CORS setup
+is needed. A production build (`vite build`) gives static files in `frontend/dist/`. Serving them
+together with the API under one address is part of hardening (section 8). Until an email service
+is chosen, the API refuses to start with `FENSPACE_ENV=production`.
+
+The catalog (faculties, programs, courses, professors, semesters) comes from the team's MySQL
+database. A development tool copies it into SQLite once (section 6). The app itself never
+connects to MySQL.
+
+## 2. Folders
+
+| Folder or file                               | Holds                                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| `frontend/src/main.tsx`                      | Entry point and all page routes                                       |
+| `frontend/src/pages/`                        | One component per page, with its CSS Module                           |
+| `frontend/src/components/`                   | Shared components: headers, layouts, account menu, form fields,       |
+|                                              | icons, posts, votes, the report and moderation forms                  |
+| `frontend/src/contexts/`, `hooks/`           | Theme and sign-in contexts; custom Hooks such as `useAuth` and        |
+|                                              | `useApiData` (loads one API address, with loading and error states)   |
+| `frontend/src/api.ts`                        | `getJson`, `sendJson`, `postJson` and `uploadPdf`, the only places    |
+|                                              | that call `fetch()`                                                   |
+| `frontend/src/types.ts`                      | Types for the data the API returns                                    |
+| `frontend/src/paths.ts`, `format.ts`         | Page and API addresses; dates, file sizes and plurals                 |
+| `frontend/src/labels.ts`, `avatars.ts`       | Display labels and limits; the animal avatar for a profile ID         |
+| `frontend/src/global.css`                    | Color tokens (light and dark), buttons, forms, alerts, layout helpers |
+| `frontend/public/`                           | Logo, icons and animal avatars (light and dark SVG files), favicon    |
+| `frontend/e2e/`                              | Playwright end-to-end tests                                           |
+| `backend/src/server.ts`                      | Starts the API                                                        |
+| `backend/src/app.ts`                         | Creates the Express app: middleware, routes, error handling           |
+| `backend/src/config.ts`                      | Reads and checks the settings                                         |
+| `backend/src/middleware.ts`                  | Logging, origin check, session, `requireViewer`, `requirePermission`, |
+|                                              | not found and errors                                                  |
+| `backend/src/routes/`                        | One `express.Router()` per area, mounted under `/api`                 |
+| `backend/src/database.ts`                    | Opens SQLite and creates the tables                                   |
+| `backend/src/validation.ts`                  | Input checks shared by the routes                                     |
+| `backend/src/accounts.ts`, `sessions.ts`     | Accounts, one-time sign-in links and sessions                         |
+| `backend/src/tokens.ts`, `cookies.ts`        | Random tokens and their hashes; the session cookie                    |
+| `backend/src/permissions.ts`                 | Roles and what each may do (`can(role, permission)`)                  |
+| `backend/src/rate-limit.ts`                  | In-memory rate limits                                                 |
+| `backend/src/emails.ts`                      | Email texts; in development they go to the dev mailbox                |
+| `backend/src/catalog.ts`                     | Courses, semesters and offerings; the default semester                |
+| `backend/src/notes.ts`, `votes.ts`           | Study notes and upvotes                                               |
+| `backend/src/files.ts`                       | PDF check, file names, stored files and pending uploads               |
+| `backend/src/overviews.ts`, `ratings.ts`     | Course overview sections and difficulty ratings                       |
+| `backend/src/qa.ts`                          | FAQ and discussion: questions, answers and replies                    |
+| `backend/src/ranking.ts`, `audit.ts`         | Sorting by votes or date; audit log rows                              |
+| `backend/src/people.ts`, `follows.ts`        | Author names and profile IDs; followed courses                        |
+| `backend/src/content.ts`, `text.ts`          | All visible posts in one read; excerpts and accent folding            |
+| `backend/src/activity.ts`, `contributors.ts` | Home activity; points and the Top Contributors ranking                |
+| `backend/src/profiles.ts`, `search.ts`       | Public and own profiles; search                                       |
+| `backend/src/moderation.ts`, `reported.ts`   | Reports, hiding and the moderation queue; posts the viewer reported   |
+| `backend/src/admin.ts`, `catalog-admin.ts`   | Accounts, roles, the audit log pages; catalog and overview editing    |
+| `backend/src/clock.ts`, `demo-seed.ts`       | The current time (replaceable in tests); fictional demo data          |
+| `backend/tests/`                             | Vitest tests against an in-memory database                            |
+| `backend/scripts/`                           | `grant-role.ts` (`npm run admin:grant`); `copy-from-mysql.ts`;        |
+|                                              | `syllabi/` (the syllabus import, section 6)                           |
+|                                              | (`npm run db:copy`)                                                   |
+| `backend/scripts/mysql/`, `backend/mysql/`   | Development tools for the local MySQL copy: the team schema, the      |
+|                                              | FENSpace migrations and the scripts that apply them (section 6)       |
+| `backend/data/`                              | The SQLite file and uploads. Git-ignored: it holds the team's catalog |
+|                                              | and accounts                                                          |
+
+## 3. Backend
+
+**Order of middleware** (`app.ts`): request logging (not in tests), `express.json()` with a
+100 KB limit, the origin check, loading the signed-in account, the routers, then a JSON 404 and
+an error handler. Unknown errors are logged and answered with a generic 500 message, so stack
+traces never reach the browser.
+
+**Permissions are checked in middleware on every route.** `requireViewer` answers 401 without an
+active session. `requirePermission("…")` also answers 403 when the role lacks the permission.
+Ownership (only the author edits a note, only the asker accepts an answer) is checked in the
+route, against the database, never against what the browser sends. [api.md](api.md) lists who
+may call each route.
+
+**Input checks.** Every body field and parameter is checked on the server: text is trimmed and
+length-checked, IDs must be whole numbers, and choices must be one of the allowed values.
+Failures answer 400 with `{ error, fields }`, which the forms show next to each field.
+
+**Database** (D-43). SQLite through better-sqlite3. Tables and columns keep the team's MySQL
+names. `database.ts` creates them with the column rules the course teaches (INTEGER, TEXT,
+PRIMARY KEY, AUTOINCREMENT, NOT NULL):
+
+> faculties, majors, courses, major_courses, professors, semesters, course_offerings,
+> course_overviews, students, notes, note_likes, questions, question_likes, answers,
+> answer_likes, replies, reply_likes, difficulty_ratings, course_follows, reports, audit_log,
+> auth_links, sessions, dev_mailbox, pending_uploads
+
+- SQL always uses `?` placeholders.
+- Joins, `ORDER BY`, `LIMIT`, `LIKE` and `COUNT` aren't taught. Code reads whole tables or rows
+  by ID and combines them with `filter`, `map` and `sort` (D-44). The data is small enough for
+  this.
+- Uniqueness ("one vote per student and note") and links between tables are checked in code
+  before inserting. This is safe because better-sqlite3 runs one statement at a time.
+- Dates are ISO 8601 text and JSON is stored as text.
+
+**Settings** are in `backend/.env` (copy `backend/.env.example`). Nothing in it is a secret.
+
+| Setting                          | Default                 | Meaning                                                  |
+| -------------------------------- | ----------------------- | -------------------------------------------------------- |
+| `FENSPACE_ENV`                   | `development`           | `development`, `test` or `production` (refused for now)  |
+| `PORT`                           | `3001`                  | API port                                                 |
+| `FENSPACE_DB_FILE`               | `data/fenspace.db`      | SQLite file; `:memory:` for a throwaway database         |
+| `FENSPACE_UPLOADS_DIR`           | `data/uploads`          | Folder for uploaded files (git-ignored, never served     |
+|                                  |                         | directly; files go out through the notes routes)         |
+| `FENSPACE_ALLOWED_EMAIL_DOMAINS` | `student.ius.edu.ba`    | Comma-separated email domains that may register          |
+| `FENSPACE_APP_URL`               | `http://localhost:5173` | Site address, used in emailed links and the origin check |
+| `FENSPACE_SEED`                  | `none`                  | `demo` adds fictional programs, accounts, courses and    |
+|                                  |                         | semesters to an empty database                           |
+
+## 4. Frontend
+
+- **Routes** are defined once in `main.tsx` with React Router. Addresses use only path
+  parameters, read with `useParams()` (R3 11). Examples: `/courses/:courseId/notes/:offeringId/weeks/:week`,
+  `/search/:query`, `/admin/audit/:page`. Signed-in pages are wrapped in a layout that sends
+  visitors without a session to `/login` and brings them back afterwards. This is only for
+  convenience: the API is the protection.
+- **Data** is loaded with `useApiData(path)` (loading, error and data states) and changed with the
+  helpers in `api.ts`. After a change, most pages load the data again rather than guessing the
+  new state. Errors show the API's message. 403 and 404 have their own empty states
+  (`LoadProblem`), and a lost session sends the visitor to `/login`.
+- **Remembered choices** (sort order, filters, the page to return to after sign-in) are kept in
+  `sessionStorage`. The theme is kept in `localStorage`. The frontend never reads `process.env`.
+- **Forms open in place.** Dialogs and `prompt()` aren't covered by the course, so editing,
+  reporting and every moderator action open a small form inside the page. Removing something
+  asks with `confirm()`.
+- **Layout without flexbox, grid or media queries** (D-44). Boxes are block and inline-block
+  elements with percentages, `max-width` and `calc()`. Columns that should stack on phones use
+  `width: calc((480px - 100%) * 999)` style rules, so they switch at a width without a media
+  query. Long words and links that can't wrap get `overflow: auto`.
+- **CSS Modules** keep page styles apart. They rename classes, so a module selector can't target a
+  global class such as `badge`. Spacing between inline elements comes from spaces in the markup.
+- **Themes and icons** (D-46). Light and Dark, set with `data-theme` on `<html>`. Colors are CSS
+  variables in `global.css`. Icons are Lucide SVG files (ISC license) shown with `<img>`, each in
+  a light (`name.svg`, `stroke="#22301a"`) and a dark (`name-dark.svg`, `stroke="#f0f3ea"`)
+  file in `frontend/public/icons/`. To add one, copy its SVG from lucide.dev and save both files
+  with the license comment; `<Icon name="…" />` then shows the right one for the theme.
+
+## 5. Accounts, sessions and roles (D-47)
+
+**Eligibility.** Only addresses on the exact domain `student.ius.edu.ba` may register
+(`FENSPACE_ALLOWED_EMAIL_DOMAINS`, no subdomains). Addresses with a `+tag` are refused, because
+they deliver to the same mailbox and would allow several accounts and votes per person. Students
+from every IUS faculty may join.
+
+**Passwordless sign-in.**
+
+```
+/register or /login ──► POST /api/auth/register or /login
+  check the address ─ 5 links per address per 15 minutes
+  registering, or the address has an account ──► email a one-time link
+  logging in without an account ───────────────► email "create an account" instead
+link /verify/:token ─► page checks it (POST /check-link) ─► "Continue" ─► POST /verify
+  link used up ─► account created (first time only) ─► session cookie ─► back to the page
 ```
 
 - **No account exists until the email is confirmed**, so nobody can claim another student's
-  address or pre-register it under a name of their choosing.
-- **Responses never reveal whether an address has an account** (registration and login always
-  show "Check your inbox"; unknown addresses get a "create an account" email instead of a link).
-- **The confirmation click** stops email security scanners (common with Microsoft 365) from
-  using up one-time links by pre-opening them.
-- **Links:** 256-bit random tokens, stored only as SHA-256 hashes, valid for 15 minutes, single
-  use; requesting a new link invalidates older ones.
-- **Sessions:** opaque random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` over HTTPS),
-  valid for 30 days, stored server-side and revoked on logout. Suspended accounts lose access
-  immediately, including existing sessions.
-- **Redirects** after login are restricted to same-origin, non-auth paths (`safeRedirectPath`).
-- **CSRF:** Server Actions are POST-only and Next.js verifies the `Origin` header.
+  address.
+- **Responses never reveal whether an address has an account.** Both forms always lead to "Check
+  your inbox".
+- **The "Continue" click** stops email security scanners from using up one-time links when they
+  open them.
+- **Links** are 256-bit random tokens from `node:crypto`, stored only as SHA-256 hashes. They work
+  once, expire after 15 minutes, and a new link replaces older ones.
+- **Sessions** are rows in SQLite, valid for 30 days. The cookie `fenspace_session` is HttpOnly,
+  SameSite=Lax, limited to `/api`, and Secure over HTTPS. Logging out deletes the row. Suspending
+  an account ends its sessions at once.
+- **Cross-site requests:** a request that changes data and carries another `Origin` gets 403.
+- **Development:** emails are rows in `dev_mailbox`, shown at `/dev/mailbox`. With
+  `FENSPACE_SEED=demo`, the fictional accounts `demo.student`, `demo.business`, `demo.moderator`
+  and `demo.admin` (on the student domain) exist for testing.
 
-**Roles.** `student`, `moderator`, `admin`. All checks go through `can(role, permission)` in
-`src/domain/permissions.ts`. Registration always creates students. Admins give or take the moderator role on the site;
-admin rights come only from the server command `npm run admin:grant` (D-41). Nobody changes their
-own role or status, and admins can't change other admins.
+**Roles.** `student`, `moderator` and `admin`. All checks go through `can(role, permission)` in
+`permissions.ts`:
 
-**Mock vs. production.** The mock auth gateway keeps links and sessions in memory, "sends" email
-to the dev mailbox (`/dev/mailbox`) and offers one-click sign-in as fictional demo accounts. The
-production identity provider (an established library such as Better Auth or Auth.js with
-magic links, or university SSO if available) will implement the same `AuthGateway` and `Mailer`
-ports in the hardening milestone; `AuthService` and the UI stay unchanged.
+| Role      | Permissions                                                                        |
+| --------- | ---------------------------------------------------------------------------------- |
+| Student   | `content:create`, `content:vote`, `content:report`, `rating:submit`                |
+| Moderator | Everything a student has, plus `moderation:review`, `moderation:act`, `faq:manage` |
+| Admin     | Everything a moderator has, plus `catalog:manage`, `roles:manage`, `audit:read`    |
 
-## 5. Configuration
+Registration always creates students. Admins give or take the moderator role on the site. Admin
+rights come only from the server command `npm run admin:grant` in `backend/` (D-41), which writes
+an audit entry. Nobody changes their own role or status, and admins can't change other admins.
+Unknown role values count as `student` (fail closed).
 
-All configuration comes from environment variables and is validated by
-`src/server/load-config.ts`. See [`.env.example`](../.env.example).
+## 6. Catalog data and the team database
 
-| Variable                         | Purpose                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `FENSPACE_ENV`                   | `development`, `test`, `staging` or `production`. Required when `NODE_ENV=production`.      |
-| `FENSPACE_DATA_ADAPTER`          | Data source: `mysql` (team database) or `mock` (fictional). **No default.**                 |
-| `FENSPACE_DATABASE_URL`          | `mysql://user:password@host:3306/db`. Secret: kept out of `AppConfig` (D-34).               |
-| `FENSPACE_AUTH_PROVIDER`         | Identity provider. `mock` for now.                                                          |
-| `FENSPACE_MAILER`                | Outgoing email. `mock` stores messages in the dev mailbox.                                  |
-| `FENSPACE_FILE_STORAGE`          | Uploads: `local` (with `mysql`) or `mock` (in memory, with `mock`).                         |
-| `FENSPACE_FILE_STORAGE_DIR`      | Private folder for `local` storage, outside `/public`.                                      |
-| `FENSPACE_ALLOWED_EMAIL_DOMAINS` | Comma-separated, exact-match registration domains.                                          |
-| `FENSPACE_APP_URL`               | Public origin for emailed links (prevents Host-header link poisoning). HTTPS in production. |
+The team's MySQL dump is the source of the catalog. It reaches SQLite through development tools
+in `backend/`. None of them is part of the running app:
 
-Safety guarantees:
+```
+team dump (.sql) ─► npm run db:create-dev ─► local MySQL copy fenspace_dev (+ migrations 0001-0003)
+                                                   │
+                                                   ▼
+                    npm run db:copy ─► backend/data/fenspace.db (SQLite, used by the app)
+```
 
-- **No silent fallback to fictional data.** A missing data-adapter variable is an error.
-- **Mock adapters are refused in production.** With `FENSPACE_ENV=production`, any `mock` value
-  stops the server at startup (`src/instrumentation.ts`) and fails every request.
-- **Mock mode is always visible.** A banner on every page says the data is fictional, or, with
-  MySQL data, that sign-in is the development version.
-- **Notes and files persist together.** `mysql` data requires `local` file storage, and `mock`
-  data requires `mock` storage.
-- `next build` needs no runtime configuration; values are read when the server starts.
-- Development defaults live in the committed `.env.development` (no secrets). Real values go in
-  the deployment environment or a git-ignored `.env.local`.
+- Every script reads `FENSPACE_DATABASE_URL` from `.env.local` in the repository root and refuses
+  databases whose name doesn't end in `_dev` (`db:migrate` and `db:rollback` also accept `_test`,
+  or any database with `--yes`).
+- `db:copy` refuses a SQLite file that already has data. `--replace` empties the file first,
+  which also throws away everything added since the last copy (accounts, notes, overviews and the
+  imported syllabus data). Back the file up before using it.
+- Course overviews and missing professors can also come from the university's public syllabus
+  pages (D-51, D-53). `npm run syllabi:fetch` saves the pages into `backend/data/syllabi/`
+  (git-ignored, 10 seconds between requests; the Fall 2026/27 pages are already saved).
+  `npm run syllabi:import` is a dry run that writes a report; `-- --write` imports after saving a
+  dated backup of the SQLite file. It never changes a professor already set, and keeps overviews
+  that differ unless `--replace` is given.
+- The team database `web` is never touched. Whether its catalog should get FENSpace's additions
+  (semester dates, offerings, professors, overviews) is an open decision.
 
-## 6. Database integration
+Full guide: [integration/mysql.md](integration/mysql.md).
 
-The team database is a MySQL 8 schema (`web`) with the course catalog (faculties, majors,
-courses, professors, semesters, offerings) and tables for students, notes, likes, questions and
-answers. Setup, table usage and maintenance: [integration/mysql.md](integration/mysql.md).
-Mapping of every contract: [integration/entity-mapping.md](integration/entity-mapping.md).
+## 7. Features
 
-- **Adapter.** `src/server/adapters/mysql` implements the data ports with the `mysql2` driver and
-  parameterized SQL (D-27). Table IDs are INTs; the app passes them as strings, and anything that
-  isn't a valid ID matches nothing. Teaching weeks are derived from the semester's `week_count`.
-- **Schema changes** are numbered files in `db/migrations`, each with a `.down.sql`, recorded in
-  `fenspace_migrations`. They extend the team's tables and add the missing ones (D-28). The
-  scripts only change a database whose name ends in `_dev` or `_test` unless given `--yes`.
-- **Environments.** Development uses a local copy, `fenspace_dev`, created from the dump. The team
-  database `web` is migrated only after a backup (D-29).
-- **Guarantees from the database:** unique keys for likes, ratings and student emails (votes and
-  ratings use upserts, so concurrent requests converge on one row); CHECK constraints for the
-  rating score and year of study; foreign keys for every reference. Single-statement writes that
-  lose a deadlock are retried.
-- **Catalog caching.** Catalog tables are read in one go and cached for 60 seconds (D-35); edits
-  made directly in MySQL appear within that time.
-- **Still in memory** with MySQL: sign-in links, sessions and the dev mailbox, until the production
-  identity provider is chosen (D-33). Uploaded files go to a private folder on disk (D-32).
-- **Verification.** `npm run test:db` builds a throwaway database from `db/base-schema.sql` and the
-  migrations, checks that the migrations roll back to the original schema, and runs the
-  repositories and the main service flows against it.
+Each feature keeps the rules of its original decision. The rebuild decisions say what changed.
 
-## 6b. Navigation
+**Courses and Study Notes** (D-15 to D-19, D-48)
 
-Three tabs (D-38, D-39), defined once in `src/features/navigation/sections.ts` and shared by the desktop
-header and the mobile tab bar. Each entry has a path pattern, so a tab stays highlighted on the
-pages inside it; adding a tab is one entry plus its page.
+- Notes belong to a course offering (course and semester) and one of its teaching weeks. The
+  number of weeks is semester data. The default semester is the one running today, otherwise the
+  latest one.
+- Each week card shows the top note: most votes, then newest, then lowest ID.
+- Notes are PDF uploads. The file is sent as the raw body of `POST /api/uploads`, checked for the
+  PDF signature, and stored under a random name. It becomes a note with `POST /api/notes` within
+  one hour. Limits: 20 MB per file, 20 files and 10 notes per student per hour.
+- Files go out only through `GET /api/notes/:id/file` to signed-in users, with
+  `Cache-Control: private, no-store` and `nosniff`. There are no public file URLs.
+- One vote per student and note, set as a state (on or off), so retries are harmless. Totals are
+  counted on the server. Students can't vote for their own notes.
+- Authors edit or remove their own notes. Removing deletes the file. A hidden note keeps its file,
+  which moderators can still open.
 
-- **Home** (`/dashboard`): the courses the student **follows** (D-40,
-  `CourseService.listViewerCourses`), each with Study notes and Course Q&A buttons and a quick
-  filter from six courses on, then **For you** and **Recent activity** (section 7c). A student who
-  follows nothing is sent to Courses filtered to their program. Follow buttons sit on course cards,
-  course headers and the profile.
-- **Courses** (`/courses`): the directory of every course, with search and a program filter.
-  Every page inside a course (`/courses/[id]/…`, `/questions/[id]`) belongs to this tab; the
-  course header switches between Study notes and Course Q&A and keeps the semester.
-- `/notes` and `/qa`, the former per-feature lists, redirect permanently to `/courses`
-  (`next.config.ts`), keeping the query string.
-- **Top Contributors** (`/contributors`, D-39): see below.
+**Course overview and Q&A** (D-21 to D-26, D-49)
 
-**Top Contributors.** `ContributionRepository.listTotals(range?)` returns per-student counts of
-visible contributions (read-only; in MySQL one grouped `UNION ALL` query over notes, questions,
-answers, replies and the four like tables). The points formula, tie-breaks and the "this
-semester" period live in `src/domain/contributors.ts`. `ContributorService` adds display names and
-programs (never emails or IDs), marks the viewer's row and reuses a ranking for 60 seconds.
+- Each course has Overview, FAQ and Discussion tabs per semester, an Ask page and a page per
+  question.
+- The overview shows sections from `course_overviews` (assessment, attendance, resources,
+  advice). Each section says whether it is official or from students. Admins edit them.
+- Difficulty: one 1–5 rating per student and semester, only once the semester has started and an
+  instructor is listed. Averages appear from 5 ratings.
+- Moderators add FAQ entries and move discussion questions into the FAQ. Students answer and
+  vote.
+- Discussion: Latest, Most votes or Unanswered, 10 per page. Answers, one level of replies,
+  votes on all three. Only the asker accepts an answer.
+- Authors edit and remove their own posts. A removed answer with replies stays as a placeholder.
+- 30 discussion posts per student per hour. Moderators can lock a discussion, with a reason.
 
-**Animal avatars.** `avatarAnimalFor(userId)` (`src/domain/avatars.ts`) hashes the ID to one of 16
-animals, so a student has the same avatar everywhere and nothing is stored. Services send only the
-animal name to the browser. `AnimalAvatar` (`src/components/brand/animal-avatar.tsx`) draws the
-inline SVG with the `--avatar` / `--avatar-foreground` theme colors. It is decorative
-(`aria-hidden`) next to a visible name.
+**Home, following, Top Contributors, profiles and search** (D-39, D-40, D-50)
 
-## 7. Study Notes
+- Home lists the followed courses, Recent activity (others' posts in followed courses, 12 newest)
+  and For you (answers to your questions, replies to your answers, your accepted answers, 8
+  newest). Activity is worked out on each visit, never stored. "New" compares with
+  `students.activity_seen_at`, which only moves forward.
+- Top Contributors: points are counted in JS on each request, for this semester or all time.
+- Profiles are addressed by a random 16-character public ID, never the account number. Emails are
+  never shown. A student's own profile lists their posts that moderators hid, with the reason.
+- Search covers courses, notes and Q&A: 2 to 100 characters, up to 6 words that must all appear,
+  case and accents ignored, 20 results per group.
 
-**Structure.** Notes belong to a course offering (course + semester) and one of its teaching
-weeks. The number of weeks per semester is data, not a constant. The semester shown by default
-is the one running today, otherwise the most recent one; past semesters stay available and are
-clearly labeled. The Study Notes and Course Q&A views of a course keep the selected semester when
-switching between them.
+**Reports, moderation and admin** (D-41, D-51)
 
-**Ranking.** Each week card features the top visible note: most votes, then the newest, then the
-stable ID, so ties are deterministic (`src/domain/ranking.ts`). The week page lists every
-submission, sorted by votes (default) or newest.
+- Students report other students' visible posts with a reason and optional details: one open
+  report per student and post, 10 reports per hour. **Nothing is hidden automatically.**
+- The moderation queue groups reports by post and never names the reporter. Moderators hide,
+  restore or dismiss, always with a reason. A hidden answer disappears together with its replies.
+- Admins search accounts (they are the only role that sees emails), give or take the moderator
+  role, suspend, reactivate and correct display names.
+- The audit log is append-only: moderation, roles, suspensions, renames and catalog edits, with
+  actor, target, reason and details. 25 entries per page.
+- Catalog tools change only FENSpace's own data: semester dates and weeks, offerings and their
+  professor, and course overviews. When a semester gets fewer weeks, the notes of the dropped
+  weeks are kept but left out everywhere until the weeks come back.
 
-**Votes.** One vote per student per note, toggleable. The client sends the desired state ("vote
-on/off"), not a toggle, so retries are harmless. The server recomputes totals and never accepts a
-count from the browser. The repository must guarantee one row per (target, voter); the mock
-mirrors a unique constraint, and a test proves that concurrent duplicate requests count once.
-After a vote the page re-renders (`refresh()`), so the featured note can change. Students can't
-vote for their own notes (D-16).
-
-**Uploads** (`POST /api/notes`, a Route Handler so the browser can show progress):
-
-1. Same-origin check (CSRF), then session check. API routes bypass the proxy, which would buffer
-   and silently cut off bodies over 10 MB.
-2. Size limit checked from `Content-Length` before the body is read, then again on the file.
-3. Field validation (title, description, week of that offering) and the "allowed to share"
-   confirmation.
-4. Content check: the file must actually contain a PDF signature, whatever its name or type.
-5. Per-student rate limit (10 uploads per hour).
-6. Stored under a random server-generated key. The original name is sanitized and only used as
-   the download name.
-
-**Files** (`GET /api/notes/:id/file`). Served only to signed-in students and only for visible
-notes, with `Content-Type: application/pdf`, `nosniff`, `Cache-Control: private, no-store` and a
-safe `Content-Disposition` (inline preview, or `?download=1`). Storage is private: there are no
-public file URLs.
-
-**Editing and removal.** Authors can edit the title and description of their own notes, or remove
-them. Removal takes the note out of every list and ranking and deletes its file. Moderators can
-hide notes; a hidden note keeps its file (D-18), which moderators can still open from the queue.
-
-## 7b. Course Q&A
-
-Every course has a Q&A area with three tabs (`/courses/:id/qa?tab=overview|faq|discussion`).
-Switching between Study Notes and Q&A keeps the course and semester.
-
-**Overview.** The catalog description plus a per-semester overview: assessment, attendance,
-recommended resources and study advice. Every section says where it comes from:
-**Official** (verified, e.g. the syllabus) or **Student-reported**. A reminder points students to
-the current syllabus as the authoritative source. Admins edit overviews in the catalog tools
-(section 7d).
-
-**Difficulty ratings** (`RatingService`):
-
-- One score from 1 to 5 per student, semester (offering) and instructor. Submitting again replaces
-  it; the repository guarantees uniqueness.
-- Ratings belong to a course offering and instructor, never to an instructor as a person.
-- Only aggregates are shown: per semester and instructor, plus a course-level figure. Groups
-  with fewer than 5 ratings show "Not enough ratings yet" (`RATING_PRIVACY_THRESHOLD`, pending
-  team approval).
-- A student sees their own score; nobody else does.
-- Semesters that haven't started can't be rated.
-
-**FAQ and discussion share one Question entity** (`kind: "faq" | "discussion"`):
-
-- **FAQ.** Moderators create entries. Students answer, optionally tagging the semester they took
-  the course, and upvote. The most upvoted answer shows first; the alternatives sit behind a
-  "Show more answers" toggle.
-- **Promotion.** A moderator can move a good discussion question into the FAQ: its author,
-  answers and votes move with it, so nothing is duplicated and attribution is kept.
-- **Discussion.** Students ask questions (optionally tied to a semester), answer, reply to
-  answers (one level deep, for readable mobile threads) and upvote questions, answers and replies.
-- **Filters.** Latest, Popular and Unanswered, 10 per page.
-- **Accepted vs. top voted.** Only the asker can mark an accepted answer; it is pinned first and
-  is a separate badge from "Top voted".
-- **Own content.** Authors can edit or remove their own questions, answers and replies. A removed
-  answer stays as a placeholder while replies to it exist; removing the accepted answer
-  un-resolves the question.
-- **Voting.** Uses the same rules as notes: idempotent set-state votes, server-side totals, no
-  self-votes. FAQ questions themselves are not votable.
-- **Rate limit.** 30 posts per student per hour (questions, answers and replies combined).
-
-**Locked discussions.** A moderator can lock a question: nobody can add answers or replies, but
-students can still read and vote (D-41).
-
-## 7c. Profiles, activity and search (D-40)
-
-- **Profiles** (`ProfileService`). `/people/<public ID>` shows a student's animal, name, program,
-  year, standing (points and semester rank from `ContributorService.getStanding`) and their
-  latest visible notes, questions and answers. The public ID is 16 random hex characters
-  (`students.public_id`), so account numbers never appear in URLs; emails are never shown.
-  Suspended students have no profile. `/profile` is the student's own view: program and year
-  editing, followed courses, and their content including what moderators hid, with the reason
-  from the audit log. Display names are corrected by an admin, so nobody can pose as someone else.
-- **Following** (`FollowRepository`, `course_follows`). Idempotent follow and unfollow; the
-  followed courses are the ones a student takes.
-- **Activity** (`ActivityService`). Derived from the content on each request, never stored:
-  _Recent activity_ lists others' notes, questions and answers in followed courses (12 newest);
-  _For you_ lists answers to the student's questions, replies to their answers and their accepted
-  answers (8 newest). "New" marks items after `students.activity_seen_at`, which Home moves
-  forward after rendering (never backwards, never past the current time).
-- **Search** (`SearchService`, `/search`). Courses, visible notes, questions and answers, 20 per
-  group. Every word (up to six) must appear, case and accents ignored. MySQL uses `LIKE` with
-  escaped wildcards on the `ai_ci` collation; full-text indexes would skip short words like "OS".
-
-## 7d. Reports, moderation and admin (D-41)
-
-- **Reports** (`ModerationService.report`). Students report visible notes, questions, answers and
-  replies with a reason and optional details. One open report per student and item (a unique key
-  on a generated column in MySQL), 10 reports per hour. **Nothing is hidden automatically.**
-- **Queue** (`/admin/moderation`, moderators). Open reports grouped by item with a preview, the
-  author and a link; hidden content with who hid it and why; closed reports. Moderators never see
-  who reported. Actions: **hide** (resolves the item's open reports), **restore**, **dismiss** and,
-  on questions, **lock/unlock**. Every action needs a reason. Hide and restore on Q&A keep
-  `updatedAt`, so content isn't marked as edited. The account menu shows the open-report count.
-- **Audit log** (`AuditLog`, `/admin/audit`, admins). Append-only: moderation, roles, suspensions,
-  renames and catalog edits, with actor, target, reason and details. The server command writes
-  entries with no actor.
-- **Users** (`AdminService`, `/admin/users`). Search by name or email (admins are the only role
-  that sees emails); give or take the moderator role, suspend or reactivate (a suspended account
-  fails the session check on its next request), correct the display name.
-- **Catalog** (`CatalogAdminService`, `/admin/catalog`). Only FENSpace's own data: semester dates
-  and teaching weeks (fewer weeks hide the notes of the dropped weeks; adding them back shows them
-  again), offerings and their professor, and course overviews. Courses and professors belong to
-  the team database and are read-only.
-
-## 8. Security baseline
+## 8. Security
 
 In place now:
 
-- Server-side validation (Zod) for every form.
-- Eligibility, authorization and ownership checks in services and the DAL, not in the UI.
-- Hashed one-time tokens; revocable sessions; rate limiting on emailed links.
-- Generic responses that don't reveal whether an account exists.
-- Security headers: `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy`.
-- No `X-Powered-By` header.
-- User-generated text rendered as text by React; the email body is plain text.
-- No secrets in the repository; fictional fixtures only.
-- Uploads: same-origin check, size limit, PDF content check, sanitized names, random storage
-  keys, per-user rate limit; files served only through an authorized route.
-- Append-only audit log for every moderator and admin action, each with a required reason
-  (catalog edits excepted). Admin rights only from the server command.
-- Reports rate-limited and deduplicated; reporters hidden from moderators; random public
-  profile IDs instead of account numbers.
+- Permission and ownership checks in middleware and routes, on the server, for every route.
+- Input checks on the server for every field; `?` placeholders in all SQL.
+- Hashed one-time sign-in tokens, revocable sessions, an HttpOnly SameSite cookie limited to
+  `/api`, and a same-origin check on requests that change data.
+- Responses that don't reveal whether an account exists.
+- Rate limits on sign-in links, uploads, notes, Q&A posts and reports.
+- Uploads: size limits, a PDF content check, random storage names, sanitized download names, and
+  files served only through an authorized route with `nosniff`.
+- User text is rendered as text by React. Emails are plain text.
+- An append-only audit log for moderator and admin actions, each with a required reason (catalog
+  edits excepted). Admin rights only from the server command.
+- No secrets in the repository. Demo data is fictional, and `backend/data/` is git-ignored.
 
-Planned in the hardening milestone:
+Planned for hardening:
 
-- Production identity provider and mailer.
-- A nonce-based Content-Security-Policy compatible with Partial Prerendering. The inline theme
-  script (D-37) must get the nonce.
-- HSTS at the reverse proxy.
-- Shared rate-limit store if the app runs on more than one process.
-- Real private file storage, malware scanning of uploads, and a body-size limit at the reverse
-  proxy (e.g. `client_max_body_size 21m`).
-- Dependency audit and a privacy and retention review.
+- An email service, so the API can run with `FENSPACE_ENV=production`.
+- One origin in production: a reverse proxy (D-03) that serves `frontend/dist/` and forwards
+  `/api`, with HTTPS, HSTS and a body-size limit.
+- Security headers. The Next.js app sent `nosniff`, `Referrer-Policy`, `X-Frame-Options` and
+  `Permissions-Policy` and hid `X-Powered-By`. The Express API sets `nosniff` only on files and
+  still sends `X-Powered-By: Express`. Page headers would come from the reverse proxy.
+- A Content-Security-Policy. The Inter font loads from Google Fonts (D-46), so the policy has to
+  allow it.
+- Rate limits are kept in memory, which is enough for one process. A restart resets them.
+- Regular backups of `backend/data/` (the SQLite file and the uploads together), malware scanning
+  of uploads, a dependency audit, and a privacy and retention review.
 
-## 9. Testing
+## 9. Checks and rules for new code
 
-| Suite      | Tool               | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Command                             |
-| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Unit       | Vitest             | Domain rules, config guard, rate limiting, auth flows with a fake clock, ranking, file checks, voting (idempotency, concurrency, own notes), uploads, editing and removal, Q&A (FAQ ranking, accepted vs. top voted, promotion, placeholders, ownership, pagination), difficulty ratings (uniqueness, privacy threshold, own score only), following, Home activity and "New" markers, profiles (no email, hidden content with reasons), search, reports (duplicates, rate limit), hide/restore/dismiss/lock with audit entries, roles and suspensions, catalog edits and overview parsing, mock adapters, seed integrity     | `npm test`                          |
-| End-to-end | Playwright         | Production build in mock mode, desktop and mobile Chromium: registration, magic links, sessions, logout, route protection, roles, navigation, course directory, weekly notes, sorting, voting, upload/preview/edit/remove, fake-PDF rejection, file access and CSRF protection, Q&A overview and ratings, FAQ answers, discussion filters, ask/answer/accept/reply with two users, edit/remove, moderator promotion and FAQ curation, following and Home activity, search, profiles without email, report → hide → reason on the author's profile, admin granting moderator, admin pages closed to students, mobile overflow | `npm run test:e2e`                  |
-| MySQL      | Vitest + MySQL 8   | Migrations apply and roll back to the original schema; every MySQL repository on a throwaway database (ID handling, search, semesters and weeks, unique likes, accounts and ratings under concurrency, Q&A visibility, migration 0003 backfills, follows, activity, reports with one open report per student, audit log, search, catalog writes, `admin:grant`); registration, note upload/download/vote/remove, ratings and Q&A through the real services. Needs `FENSPACE_TEST_DATABASE_URL`                                                                                                                               | `npm run test:db`                   |
-| Static     | ESLint, TypeScript | Architecture boundaries, strict types (`noUncheckedIndexedAccess`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `npm run lint`, `npm run typecheck` |
+| Command                            | What it does                                                       |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `npm run check` in `backend/`      | `tsc --noEmit` and the Vitest tests (in-memory database)           |
+| `npm run check` in `frontend/`     | `tsc --noEmit` and a production build                              |
+| `npm run test:e2e` in `frontend/`  | Playwright, desktop and phone. Starts its own API (port 3101,      |
+|                                    | in-memory database with the demo seed, uploads in the system temp  |
+|                                    | folder) and Vite server (port 5174). A setup project signs in the  |
+|                                    | demo moderator and admin once. First run: `npx playwright install` |
+|                                    | `chromium`                                                         |
+| `npm run format:check` in the root | Prettier for the whole repository (`npm run format` fixes it)      |
+| `npm run check` in the root        | Formatting, then both folders' checks                              |
 
-CI (`.github/workflows/ci.yml`) runs the unit, end-to-end and static checks on every push and pull
-request. The MySQL suite needs a database server and runs locally for now.
+Vitest and Playwright are development-only tools (D-45). CI (`.github/workflows/ci.yml`) runs all
+of the above on every push to `main` and on pull requests.
 
-## 10. Project structure
+Rules for new code:
 
-```
-db/
-  base-schema.sql           the team database schema as received (no rows)
-  migrations/               numbered schema changes, each with a .down.sql
-docs/                       product brief, architecture, decisions, integration (MySQL guide)
-scripts/db/                 db:create-dev, db:migrate, db:rollback, admin:grant
-src/
-  app/
-    (marketing)/            public landing page and community guidelines
-    (auth)/                 login, register, check-email, verify
-    (app)/                  signed-in shell: dashboard (Home), courses, contributors, profile, people, search
-      admin/                hub, moderation, users, audit, catalog (courses, offerings/overview)
-      courses/[courseId]/   notes (weeks), notes/[week], notes/upload, qa (tabs), qa/ask
-      questions/[id]/       question thread: answers, replies, accept, edit, promote
-    api/notes/              upload (POST) and file download (GET) Route Handlers
-    dev/mailbox/            development-only mailbox
-  components/
-    ui/                     shadcn/ui primitives (Radix)
-    layout/ forms/ feedback/ brand/ auth/
-    theme/                  theme script, sync and light/dark/system toggle
-  domain/                   framework-free contracts and rules
-  features/                 auth, courses, contributors, notes, qa (overview, ratings, FAQ, discussion, threads), voting, navigation,
-                            activity, people, profile, search, moderation (report, hide, lock), admin
-  lib/                      small shared helpers (routes, cookie name, utils)
-  server/
-    adapters/mysql/         team MySQL database
-    adapters/local/         private file storage on disk
-    adapters/mock/          fictional in-memory data; development sign-in and mailbox
-    auth/session.ts         Data Access Layer for the current user
-    ports/                  data-source interfaces
-    services/               use cases and authorization
-    compose.ts container.ts composition root and request-time entry point
-    load-config.ts config.ts
-  instrumentation.ts        startup configuration check
-  proxy.ts                  optimistic route protection
-tests/
-  unit/                     Vitest
-  db/                       Vitest against MySQL (npm run test:db)
-  e2e/                      Playwright
-```
+- Use only what [course-technologies.md](course-technologies.md) marks Taught or Shown. Where it
+  has gaps, follow D-44 and record any new step beyond the list in [decisions.md](decisions.md).
+- In practice, none of these appear in `frontend/src` or `backend/src`. Search for them before
+  finishing:
+  - **JavaScript and TypeScript:** spread `...`, classes, `for...of`, `while`, `instanceof`,
+    `Promise.all`, `useRef`, `useMemo`, `useReducer`, `classList`, `URLSearchParams`,
+    `findIndex`, `every()`, `parseInt`, `keyof`, `ReturnType`, `<dialog>` and `prompt()`.
+  - **SQL:** joins, `ORDER BY`, `LIMIT`, `LIKE` and `COUNT`.
+  - **CSS:** flexbox, grid, media queries, `gap`, `float`, `transition` and `opacity`.
+- Allowed and used: `for...in`, `forEach`, `find`, `filter`, `map`, `sort`, `?.`, `??`,
+  `confirm()`, `sessionStorage`, `localStorage`, `Number.isInteger`, and the utility types
+  `Omit`, `Partial`, `Pick` and `Record`.
+- Tests and development scripts are tools, not the app. They may use more (for example
+  `ReturnType` in tests).
 
-## 11. Milestones
+## 10. Milestones
 
-| #   | Milestone                                                                                                | Status                                                                                 |
-| --- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 0   | Discovery: database, identity, storage (runs in parallel)                                                | Database mapped (2026-12-14); identity, storage open                                   |
-| 1   | Foundation: stack, layout, public pages, auth flow (mock), route protection, ports, mock data, tests, CI | **Done**                                                                               |
-| 2   | Study Notes: course directory, weekly cards, all submissions, PDF upload and preview, voting             | **Done** (on mock data and in-memory storage)                                          |
-| 3   | Course Q&A: overview, difficulty ratings, curated FAQ, discussion, accepted answers                      | **Done** (on mock data)                                                                |
-| 4   | Supporting: profile editing, following, activity, search, reports and moderation, admin catalog, roles   | **Done** (D-40, D-41)                                                                  |
-| 5   | Hardening: real database, auth and storage adapters; CSP; deployment runbook                             | MySQL adapter and disk storage **done** (local copy); auth, mail, CSP, runbook planned |
-| 6   | Pilot with a small student group, then production readiness review                                       | Planned                                                                                |
+| #   | Milestone                                                                                 | Status                                              |
+| --- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 0   | Discovery: database, identity, storage                                                    | Database mapped (2026-12-14); identity, email open  |
+| 1   | Foundation: layout, public pages, sign-in, route protection, tests, CI                    | **Done**, rebuilt on the course technologies (D-47) |
+| 2   | Study Notes: course directory, weekly cards, PDF upload and preview, voting               | **Done**, rebuilt (D-48)                            |
+| 3   | Course Q&A: overview, difficulty ratings, FAQ, discussion, accepted answers               | **Done**, rebuilt (D-49)                            |
+| 4   | Profiles, following, activity, search, reports and moderation, admin tools                | **Done**, rebuilt (D-50, D-51)                      |
+| 5   | Hardening: email service, production setup, security headers, backups, deployment runbook | Planned                                             |
+| 6   | Pilot with a small student group, then a production readiness review                      | Planned                                             |
+
+The rebuild itself (phases 0 to 7) is recorded in [overhaul.md](overhaul.md). The Next.js app it
+replaced is in the git history (commit `b4ad760`, branch `milestone-4`).

@@ -1,0 +1,55 @@
+/* Report and moderator forms open in place, below the buttons of the post (D-51). */
+.panel {
+  display: block;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--background);
+  text-align: left;
+}
+
+.panelTitle {
+  font-weight: 600;
+}
+
+.panelHint {
+  margin: 4px 0 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.choices {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+}
+
+.choice {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.quiet {
+  color: var(--muted-foreground);
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.status img {
+  vertical-align: -3px;
+}
+
+/* The submit button of a hide or suspend form: red, with an outline so it reads as a button. */
+.dangerSubmit {
+  border-color: var(--destructive);
+}

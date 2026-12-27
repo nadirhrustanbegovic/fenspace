@@ -1,0 +1,478 @@
+/*
+ * FENSpace global styles: color tokens, base elements, buttons and layout helpers.
+ * Page-specific styles live in CSS Modules next to each page (R3 36).
+ *
+ * Palette: the brand green #B1D330 with olive-tinted neutrals (D-36). #B1D330 is a light color,
+ * so it is only used as a fill behind dark text, or as text and lines on the dark theme.
+ * Contrast (WCAG 2.2): primary-strong #4A6A0B is 6.3:1 on white; muted text #5A6152 is
+ * 6.4:1 on white; on the dark theme #B1D330 text is 10.8:1 on the background.
+ */
+
+:root {
+  --brand-ink: #22301a;
+  --background: #f6f7f3;
+  --foreground: #1c2118;
+  --card: #ffffff;
+  --primary: #b1d330;
+  --primary-hover: #9dbe1f;
+  --primary-foreground: #1a2406;
+  --primary-strong: #4a6a0b;
+  --secondary: #e9f1cc;
+  --secondary-foreground: #2b3a0a;
+  --muted: #eef0ea;
+  --muted-foreground: #5a6152;
+  --accent: #f1f6df;
+  --destructive: #b42318;
+  --success: #15803d;
+  --destructive-soft: #fdecea;
+  --warning-soft: #fef3c7;
+  --warning-foreground: #78350f;
+  --border: #e0e4d9;
+  --input: #868e7d;
+  --ring: #5c7f12;
+  --shadow: rgba(34, 48, 26, 0.08);
+  --radius: 10px;
+  --page-width: 1152px;
+  --gutter: 16px;
+  --font-sans: "Inter", Arial, Helvetica, sans-serif;
+}
+
+[data-theme="dark"] {
+  --brand-ink: #f0f3ea;
+  --background: #111410;
+  --foreground: #e6e9e1;
+  --card: #181c15;
+  --primary-hover: #c4e254;
+  --primary-strong: #b1d330;
+  --secondary: #2a3320;
+  --secondary-foreground: #e4f0ba;
+  --muted: #22271e;
+  --muted-foreground: #a0a795;
+  --accent: #262e1b;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --destructive-soft: #3a1717;
+  --warning-soft: #3a2c0a;
+  --warning-foreground: #fde68a;
+  --border: #2d3428;
+  --input: #6b7462;
+  --ring: #b1d330;
+  --shadow: rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Base elements ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--brand-ink);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--primary-strong);
+}
+
+img {
+  max-width: 100%;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Visible keyboard focus everywhere. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* "Skip to main content" link: hidden until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: -10000px;
+  top: 8px;
+  z-index: 50;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background-color: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.skip-link:focus {
+  left: 8px;
+}
+
+/* Images drawn for one theme only (logo and icons have a light and a dark version). */
+.dark-only {
+  display: none;
+}
+
+[data-theme="dark"] .light-only {
+  display: none;
+}
+
+[data-theme="dark"] .dark-only {
+  display: inline;
+}
+
+/* ---------- Layout helpers ----------
+ * The course doesn't cover flexbox, grid or media queries (D-44), so columns are inline-block
+ * boxes: each column is as wide as the row allows, up to its max-width. On a wide screen they
+ * sit side by side; on a narrow one each column takes the full row. The row's negative
+ * margins cancel the columns' padding so content lines up with the page edges.
+ */
+
+.page-width {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.row {
+  margin: 0 -12px;
+}
+
+.col {
+  display: inline-block;
+  vertical-align: top;
+  width: 100%;
+  padding: 0 12px;
+}
+
+/* ---------- Buttons and badges ---------- */
+
+.button {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: var(--primary-hover);
+}
+
+.button-large {
+  padding: 10px 20px;
+  font-size: 17px;
+}
+
+.button-outline {
+  border-color: var(--input);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+.button-outline:hover {
+  background-color: var(--muted);
+}
+
+.button-ghost {
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.button-ghost:hover {
+  background-color: var(--muted);
+}
+
+/* Square button that holds only an icon. */
+.button-icon {
+  padding: 8px;
+  line-height: 0;
+}
+
+.button img {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+
+.button-icon img {
+  width: 20px;
+  height: 20px;
+  vertical-align: top;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.badge-outline {
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.muted {
+  color: var(--muted-foreground);
+}
+
+/* Disabled buttons (for example while a form is being sent) look muted in every variant. */
+.button[disabled],
+.button[disabled]:hover {
+  border-color: var(--border);
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+/* Full-width button, for the main action of a form. */
+.button-block {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+/* A button that looks like a link. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--primary-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Cards and alerts ---------- */
+
+.card {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--card);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+.alert {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--accent);
+  font-size: 15px;
+}
+
+.alert-error {
+  border-color: var(--destructive);
+  background-color: var(--destructive-soft);
+  color: var(--destructive);
+}
+
+.alert-warning {
+  border-style: dashed;
+  border-color: var(--warning-foreground);
+  background-color: var(--warning-soft);
+  color: var(--warning-foreground);
+}
+
+.alert-warning a {
+  color: var(--warning-foreground);
+}
+
+.alert-title {
+  font-weight: 600;
+}
+
+.loading {
+  padding: 48px 0;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* ---------- Forms (W5 42-47): clear labels, hints, and errors next to the field ---------- */
+
+.form-field {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.form-hint {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.form-error {
+  margin-top: 6px;
+  color: var(--destructive);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.checkbox-field {
+  position: relative;
+  padding-left: 30px;
+}
+
+.checkbox-field input {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+textarea.input {
+  min-height: 96px;
+  line-height: 1.5;
+}
+
+/* Space around the content of signed-in pages. */
+.app-main {
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+
+/* ---------- Card lists and page parts (phase 3) ---------- */
+
+/*
+ * Three columns on a wide row, one full-width column on a narrow one, without media queries
+ * (D-44). The calc() is negative when the row is wider than 900px, so min-width (a third)
+ * wins; on a narrower row it is huge, so max-width (the whole row) wins.
+ */
+.col-third {
+  width: calc((900px - 100%) * 999);
+  min-width: 33.333%;
+  max-width: 100%;
+  margin-bottom: 24px;
+}
+
+.card-list {
+  margin: 0 -12px;
+  padding: 0;
+  list-style-type: none;
+}
+
+.page-title {
+  font-size: 28px;
+}
+
+.page-description {
+  margin-top: 6px;
+  max-width: 720px;
+  color: var(--muted-foreground);
+}
+
+.text-accent {
+  color: var(--primary-strong);
+}
+
+.button-small {
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.button-small img {
+  width: 16px;
+  height: 16px;
+}
+
+.button-danger {
+  background-color: transparent;
+  color: var(--destructive);
+}
+
+.button-danger:hover {
+  background-color: var(--destructive-soft);
+}
+
+/* Spaces out a row of buttons, also when they wrap onto several lines. */
+.button-row > * {
+  margin: 0 8px 8px 0;
+  vertical-align: middle;
+}
+
+.empty-state {
+  padding: 40px 24px;
+  border: 1px dashed var(--input);
+  border-radius: 16px;
+  text-align: center;
+}
+
+/* h3 inside a section of a page, such as Home's "For you". */
+.empty-state h2,
+.empty-state h3 {
+  font-size: 18px;
+}
+
+.empty-state p {
+  margin: 6px auto 16px;
+  max-width: 480px;
+  color: var(--muted-foreground);
+}
+
+.alert-success {
+  border-color: var(--success);
+}

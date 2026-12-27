@@ -1,12 +1,11 @@
-.next
 node_modules
 package-lock.json
-next-env.d.ts
 playwright-report
 test-results
 blob-report
 coverage
-# Kept verbatim / managed by tools
+# Kept verbatim
 docs/PROJECT_CONTEXT.md
-AGENTS.md
-CLAUDE.md
+# Build output and data
+frontend/dist
+backend/data

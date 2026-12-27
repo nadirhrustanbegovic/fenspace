@@ -1,0 +1,51 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+/* The avatar sits in the left margin of each line (positioned, D-44). */
+.item {
+  position: relative;
+  padding: 14px 20px 14px 64px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+
+.avatar {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+}
+
+.actor {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.actor:hover {
+  text-decoration: underline;
+}
+
+.subject {
+  font-weight: 500;
+}
+
+.meta {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.new {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-color: var(--primary-strong);
+  background-color: var(--accent);
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 600;
+}

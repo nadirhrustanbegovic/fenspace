@@ -1,0 +1,105 @@
+.summary {
+  padding: 24px;
+}
+
+/* The avatar sits left of the name and details (positioned, D-44). */
+.identity {
+  position: relative;
+  min-height: 72px;
+  padding-left: 92px;
+}
+
+.avatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.name {
+  padding-top: 6px;
+  color: var(--brand-ink);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.details {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+}
+
+/* Three tiles per row on a wide card, two on a narrow one (D-44). */
+.stats {
+  margin: 20px -6px 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.stat {
+  display: inline-block;
+  vertical-align: top;
+  width: calc((560px - 100%) * 999);
+  min-width: 33.33%;
+  max-width: 50%;
+  padding: 6px;
+}
+
+.statValue {
+  padding: 10px 12px 0;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background-color: var(--muted);
+  color: var(--brand-ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.statLabel {
+  padding: 0 12px 10px;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.section h2 {
+  margin-bottom: 10px;
+  font-size: 20px;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.item {
+  padding: 14px 20px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+
+.itemTitle {
+  font-weight: 500;
+}
+
+.excerpt {
+  margin-top: 2px;
+  color: var(--foreground);
+  font-size: 15px;
+}
+
+.itemMeta {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}

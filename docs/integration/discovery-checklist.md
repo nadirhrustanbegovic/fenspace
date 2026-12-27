@@ -69,6 +69,10 @@ For each item: does it exist? Where (table, view or API)? Who keeps it up to dat
 
 ## 7. Next steps after this checklist
 
+> **Done for the team database (2026-12-14, D-27 to D-35).** Since D-43 the app keeps its own
+> SQLite file and only copies the catalog from a local MySQL copy ([mysql.md](mysql.md)). The steps
+> below still apply to any other existing database.
+
 1. FENSpace developers fill in [entity-mapping.md](entity-mapping.md) from your answers, with no
    guessed mappings.
 2. They propose an integration approach (read-only access to the existing data plus an isolated,

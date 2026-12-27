@@ -1,0 +1,75 @@
+.form {
+  margin-top: 24px;
+  padding: 20px;
+}
+
+/* The field takes the width that the button leaves (positioned, D-44). */
+.row {
+  position: relative;
+  padding-right: 132px;
+}
+
+.input {
+  width: 100%;
+}
+
+/* Wide enough for the icon and the label on one line, as tall as the field next to it. */
+.button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 120px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.count {
+  margin: 20px 0 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.group {
+  margin-top: 24px;
+}
+
+.group h2 {
+  margin-bottom: 10px;
+  font-size: 20px;
+}
+
+.groupCount {
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.result {
+  padding: 14px 20px;
+}
+
+.result + .result {
+  border-top: 1px solid var(--border);
+}
+
+.title {
+  font-weight: 500;
+}
+
+.excerpt {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.context {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}

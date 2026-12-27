@@ -1,0 +1,54 @@
+.header {
+  border-bottom: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+.inner {
+  padding-top: 10px;
+}
+
+.logo {
+  display: inline-block;
+  width: 150px;
+  vertical-align: middle;
+  line-height: 0;
+}
+
+.actions {
+  display: inline-block;
+  width: calc(100% - 150px);
+  vertical-align: middle;
+  text-align: right;
+}
+
+/* The main navigation always has its own row, so it fits on every screen width without
+   media queries (D-44). */
+.nav ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.nav li {
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.nav a {
+  display: inline-block;
+  padding: 8px 12px 10px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--foreground);
+}
+
+.nav a[aria-current="page"] {
+  border-bottom-color: var(--primary);
+  color: var(--brand-ink);
+}

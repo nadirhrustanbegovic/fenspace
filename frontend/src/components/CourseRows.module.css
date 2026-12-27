@@ -1,0 +1,32 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.row {
+  padding: 16px 20px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.code {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.title {
+  font-weight: 500;
+}
+
+.summary {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.actions {
+  margin-top: 10px;
+}
